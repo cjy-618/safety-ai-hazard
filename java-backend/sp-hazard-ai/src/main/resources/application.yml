@@ -1,0 +1,51 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: safety-ai-work
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 25MB
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/sp_hazard_ai?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: 1234
+    hikari:
+      minimum-idle: 2
+      maximum-pool-size: 10
+      connection-timeout: 30000
+
+app:
+  mybatis:
+    mapper-scan-enabled: true
+  recognition:
+    v1:
+      url: ${RECOGNITION_V1_URL:https://example.com/}
+      request-timeout-ms: ${RECOGNITION_V1_REQUEST_TIMEOUT_MS:600000}
+  jwt:
+    secret: ${APP_JWT_SECRET:safety-ai-work-jwt-secret-for-dev-change-me}
+    access-token-ttl-seconds: ${APP_JWT_ACCESS_TTL_SECONDS:1800}
+    refresh-token-ttl-seconds: ${APP_JWT_REFRESH_TTL_SECONDS:604800}
+
+aliyun:
+  oss:
+    endpoint: https://oss-cn-beijing.aliyuncs.com
+    bucket-name: example
+    region: cn-beijing
+    public-domain: ${ALIYUN_OSS_PUBLIC_DOMAIN:http://img.example.com}
+    root-dir: sp-hazard-ai
+    raw-dir: raw
+    default-batch-no: BATCH-0
+
+mybatis:
+  mapper-locations: classpath*:mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+pagehelper:
+  helper-dialect: mysql
+  reasonable: true
+  support-methods-arguments: true

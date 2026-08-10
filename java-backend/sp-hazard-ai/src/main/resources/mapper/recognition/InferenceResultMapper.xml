@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sau.sphazard.modules.recognition.mapper.InferenceResultMapper">
+    <resultMap id="InferenceResultResultMap" type="com.sau.sphazard.modules.recognition.entity.InferenceResult">
+        <id column="id" property="id"/>
+        <result column="task_id" property="taskId"/>
+        <result column="result_no" property="resultNo"/>
+        <result column="hazard_type_id" property="hazardTypeId"/>
+        <result column="hazard_level_id" property="hazardLevelId"/>
+        <result column="score" property="score"/>
+        <result column="confidence" property="confidence"/>
+        <result column="bbox_json" property="bboxJson"/>
+        <result column="segment_json" property="segmentJson"/>
+        <result column="reason_text" property="reasonText"/>
+        <result column="rule_match_json" property="ruleMatchJson"/>
+        <result column="raw_result_json" property="rawResultJson"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="is_deleted" property="isDeleted"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        id, task_id, result_no, hazard_type_id, hazard_level_id, score, confidence, bbox_json,
+        segment_json, reason_text, rule_match_json, raw_result_json, created_at, updated_at, is_deleted
+    </sql>
+
+    <select id="selectById" resultMap="InferenceResultResultMap">
+        select <include refid="BaseColumns"/> from inference_result where id = #{id} and is_deleted = 0
+    </select>
+
+    <select id="selectByTaskId" resultMap="InferenceResultResultMap">
+        select <include refid="BaseColumns"/>
+        from inference_result
+        where task_id = #{taskId} and is_deleted = 0
+        order by result_no asc, id asc
+    </select>
+
+    <select id="selectHazardDistribution" resultType="map">
+        select hazard_type_id as hazardTypeId, count(1) as count
+        from inference_result
+        where is_deleted = 0
+        group by hazard_type_id
+    </select>
+
+    <insert id="insert" parameterType="com.sau.sphazard.modules.recognition.entity.InferenceResult" useGeneratedKeys="true" keyProperty="id">
+        insert into inference_result (
+            task_id, result_no, hazard_type_id, hazard_level_id, score, confidence, bbox_json,
+            segment_json, reason_text, rule_match_json, raw_result_json
+        ) values (
+            #{taskId}, #{resultNo}, #{hazardTypeId}, #{hazardLevelId}, #{score}, #{confidence}, #{bboxJson},
+            #{segmentJson}, #{reasonText}, #{ruleMatchJson}, #{rawResultJson}
+        )
+    </insert>
+
+    <update id="updateById" parameterType="com.sau.sphazard.modules.recognition.entity.InferenceResult">
+        update inference_result
+        <set>
+            <if test="hazardTypeId != null">hazard_type_id = #{hazardTypeId},</if>
+            <if test="hazardLevelId != null">hazard_level_id = #{hazardLevelId},</if>
+            <if test="score != null">score = #{score},</if>
+            <if test="confidence != null">confidence = #{confidence},</if>
+            <if test="bboxJson != null">bbox_json = #{bboxJson},</if>
+            <if test="segmentJson != null">segment_json = #{segmentJson},</if>
+            <if test="reasonText != null">reason_text = #{reasonText},</if>
+            <if test="ruleMatchJson != null">rule_match_json = #{ruleMatchJson},</if>
+            <if test="rawResultJson != null">raw_result_json = #{rawResultJson},</if>
+            updated_at = now(3)
+        </set>
+        where id = #{id} and is_deleted = 0
+    </update>
+
+    <update id="deleteById">
+        update inference_result set is_deleted = 1, updated_at = now(3) where id = #{id}
+    </update>
+</mapper>

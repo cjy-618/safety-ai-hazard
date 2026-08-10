@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sau.sphazard.modules.review.mapper.ReviewRecordMapper">
+    <resultMap id="ReviewRecordResultMap" type="com.sau.sphazard.modules.review.entity.ReviewRecord">
+        <id column="id" property="id"/>
+        <result column="task_id" property="taskId"/>
+        <result column="inference_result_id" property="inferenceResultId"/>
+        <result column="review_status" property="reviewStatus"/>
+        <result column="review_status_text" property="reviewStatusText"/>
+        <result column="final_hazard_type_id" property="finalHazardTypeId"/>
+        <result column="final_level_id" property="finalLevelId"/>
+        <result column="review_comment" property="reviewComment"/>
+        <result column="reviewer" property="reviewer"/>
+        <result column="review_time" property="reviewTime"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="is_deleted" property="isDeleted"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        id, task_id, inference_result_id, review_status, review_status_text, final_hazard_type_id, final_level_id,
+        review_comment, reviewer, review_time, created_at, updated_at, is_deleted
+    </sql>
+
+    <sql id="TaskViewColumns">
+        rr.id,
+        it.id as taskId,
+        it.task_no as taskNo,
+        ir.id as inferenceResultId,
+        coalesce(ht.type_name, '待识别素材复核') as hazardTypeName,
+        coalesce(hl.level_name, '较大隐患') as hazardLevelName,
+        coalesce(rr.final_hazard_type_id, ir.hazard_type_id) as finalHazardTypeId,
+        coalesce(rr.final_level_id, ir.hazard_level_id) as finalLevelId,
+        rr.review_status as reviewStatus,
+        coalesce(rr.review_status_text, case rr.review_status
+            when 'PENDING' then '待复核'
+            when 'PROCESSING' then '复核中'
+            when 'CONFIRMED' then '已确认'
+            when 'PASSED' then '已通过'
+            when 'CORRECTED' then '已修正'
+            when 'REJECTED' then '已驳回'
+            else rr.review_status
+        end) as reviewStatusText,
+        rr.review_comment as reviewComment,
+        rm.media_no as mediaNo,
+        rm.file_url as fileUrl,
+        ir.confidence,
+        ir.bbox_json as bboxJson,
+        rr.created_at as createdAt
+    </sql>
+
+    <sql id="TaskViewJoins">
+        from review_record rr
+        left join inference_task it on rr.task_id = it.id and it.is_deleted = 0
+        left join inference_result ir on rr.inference_result_id = ir.id and ir.is_deleted = 0
+        left join raw_media rm on it.media_id = rm.id and rm.is_deleted = 0
+        left join hazard_type ht on coalesce(rr.final_hazard_type_id, ir.hazard_type_id) = ht.id and ht.is_deleted = 0
+        left join hazard_level hl on coalesce(rr.final_level_id, ir.hazard_level_id) = hl.id and hl.is_deleted = 0
+    </sql>
+
+    <sql id="TaskViewWhere">
+        where rr.is_deleted = 0
+        <if test="status != null and status != ''">
+            and rr.review_status = #{status}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            and (
+                it.task_no like concat('%', #{keyword}, '%')
+                or ht.type_name like concat('%', #{keyword}, '%')
+                or rm.media_no like concat('%', #{keyword}, '%')
+            )
+        </if>
+    </sql>
+
+    <select id="selectById" resultMap="ReviewRecordResultMap">
+        select <include refid="BaseColumns"/> from review_record where id = #{id} and is_deleted = 0
+    </select>
+
+    <select id="selectByIdForUpdate" resultMap="ReviewRecordResultMap">
+        select <include refid="BaseColumns"/> from review_record where id = #{id} and is_deleted = 0 for update
+    </select>
+
+    <select id="selectByIdsForUpdate" resultMap="ReviewRecordResultMap">
+        select <include refid="BaseColumns"/> from review_record
+        where is_deleted = 0 and id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+        for update
+    </select>
+
+    <select id="countPending" resultType="long">
+        select count(1) from review_record where review_status = 'PENDING' and is_deleted = 0
+    </select>
+
+    <select id="countByStatus" resultType="long">
+        select count(1) from review_record where review_status = #{status} and is_deleted = 0
+    </select>
+
+    <select id="selectHazardRanking" resultType="map">
+        select coalesce(ht.type_name, '待识别素材复核') as hazardTypeName,
+               count(1) as count
+        from review_record rr
+        left join inference_result ir on rr.inference_result_id = ir.id and ir.is_deleted = 0
+        left join hazard_type ht on coalesce(rr.final_hazard_type_id, ir.hazard_type_id) = ht.id and ht.is_deleted = 0
+        where rr.is_deleted = 0
+        group by coalesce(ht.type_name, '待识别素材复核')
+        order by count(1) desc
+        limit #{limit}
+    </select>
+
+    <select id="selectRegionRisk" resultType="map">
+        select coalesce(s.site_name, '未归属场所') as siteName,
+               count(1) as count,
+               coalesce(avg(coalesce(hl.risk_score_max, hl.risk_score_min, 50)), 0) as riskScore
+        from review_record rr
+        left join inference_task it on rr.task_id = it.id and it.is_deleted = 0
+        left join inference_result ir on rr.inference_result_id = ir.id and ir.is_deleted = 0
+        left join site s on it.site_id = s.id and s.is_deleted = 0
+        left join hazard_level hl on coalesce(rr.final_level_id, ir.hazard_level_id) = hl.id and hl.is_deleted = 0
+        where rr.is_deleted = 0
+        group by coalesce(s.site_name, '未归属场所')
+        order by riskScore desc, count(1) desc
+        limit #{limit}
+    </select>
+
+    <select id="selectByTaskAndResult" resultMap="ReviewRecordResultMap">
+        select <include refid="BaseColumns"/>
+        from review_record
+        where task_id = #{taskId}
+          and is_deleted = 0
+        <choose>
+            <when test="inferenceResultId != null">
+                and inference_result_id = #{inferenceResultId}
+            </when>
+            <otherwise>
+                and inference_result_id is null
+            </otherwise>
+        </choose>
+        limit 1
+    </select>
+
+    <select id="selectTaskList" resultType="com.sau.sphazard.modules.review.vo.ReviewTaskVO">
+        select <include refid="TaskViewColumns"/>
+        <include refid="TaskViewJoins"/>
+        <include refid="TaskViewWhere"/>
+        order by rr.created_at desc
+    </select>
+
+    <select id="countTaskList" resultType="long">
+        select count(1)
+        <include refid="TaskViewJoins"/>
+        <include refid="TaskViewWhere"/>
+    </select>
+
+    <select id="selectTaskPage" resultType="com.sau.sphazard.modules.review.vo.ReviewTaskVO">
+        select <include refid="TaskViewColumns"/>
+        <include refid="TaskViewJoins"/>
+        <include refid="TaskViewWhere"/>
+        order by rr.created_at desc
+        limit #{offset}, #{pageSize}
+    </select>
+
+    <select id="selectTaskByTaskId" resultType="com.sau.sphazard.modules.review.vo.ReviewTaskVO">
+        select <include refid="TaskViewColumns"/>
+        <include refid="TaskViewJoins"/>
+        where rr.is_deleted = 0
+          and rr.task_id = #{taskId}
+        order by rr.created_at desc
+        limit 1
+    </select>
+
+    <insert id="insert" parameterType="com.sau.sphazard.modules.review.entity.ReviewRecord" useGeneratedKeys="true" keyProperty="id">
+        insert into review_record (
+            task_id, inference_result_id, review_status, review_status_text, final_hazard_type_id, final_level_id, review_comment, reviewer, review_time
+        ) values (
+            #{taskId}, #{inferenceResultId}, #{reviewStatus},
+            coalesce(#{reviewStatusText}, case #{reviewStatus}
+                when 'PENDING' then '待复核'
+                when 'PROCESSING' then '复核中'
+                when 'CONFIRMED' then '已确认'
+                when 'PASSED' then '已通过'
+                when 'CORRECTED' then '已修正'
+                when 'REJECTED' then '已驳回'
+                else #{reviewStatus}
+            end),
+            #{finalHazardTypeId}, #{finalLevelId}, #{reviewComment}, #{reviewer}, #{reviewTime}
+        )
+    </insert>
+
+    <insert id="insertBatch">
+        insert into review_record (
+            task_id, inference_result_id, review_status, review_status_text, final_hazard_type_id, final_level_id, review_comment, reviewer, review_time
+        ) values
+        <foreach collection="list" item="item" separator=",">
+            (
+                #{item.taskId}, #{item.inferenceResultId}, #{item.reviewStatus},
+                coalesce(#{item.reviewStatusText}, case #{item.reviewStatus}
+                    when 'PENDING' then '待复核'
+                    when 'PROCESSING' then '复核中'
+                    when 'CONFIRMED' then '已确认'
+                    when 'PASSED' then '已通过'
+                    when 'CORRECTED' then '已修正'
+                    when 'REJECTED' then '已驳回'
+                    else #{item.reviewStatus}
+                end),
+                #{item.finalHazardTypeId},
+                #{item.finalLevelId}, #{item.reviewComment}, #{item.reviewer}, #{item.reviewTime}
+            )
+        </foreach>
+    </insert>
+
+    <update id="updateById" parameterType="com.sau.sphazard.modules.review.entity.ReviewRecord">
+        update review_record
+        <set>
+            <if test="reviewStatus != null">review_status = #{reviewStatus},</if>
+            <if test="reviewStatusText != null">review_status_text = #{reviewStatusText},</if>
+            <if test="finalHazardTypeId != null">final_hazard_type_id = #{finalHazardTypeId},</if>
+            <if test="finalLevelId != null">final_level_id = #{finalLevelId},</if>
+            <if test="reviewComment != null">review_comment = #{reviewComment},</if>
+            <if test="reviewer != null">reviewer = #{reviewer},</if>
+            <if test="reviewTime != null">review_time = #{reviewTime},</if>
+            updated_at = now(3)
+        </set>
+        where id = #{id} and is_deleted = 0
+    </update>
+
+    <update id="batchClaim">
+        update review_record
+        set review_status = 'PROCESSING',
+            review_status_text = '复核中',
+            reviewer = #{reviewer},
+            review_time = #{reviewTime},
+            updated_at = now(3)
+        where is_deleted = 0 and id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </update>
+
+    <update id="updateDecision" parameterType="com.sau.sphazard.modules.review.entity.ReviewRecord">
+        update review_record
+        set review_status = #{reviewStatus},
+            review_status_text = #{reviewStatusText},
+            final_hazard_type_id = #{finalHazardTypeId},
+            final_level_id = #{finalLevelId},
+            review_comment = #{reviewComment},
+            reviewer = #{reviewer},
+            review_time = #{reviewTime},
+            updated_at = now(3)
+        where id = #{id} and is_deleted = 0
+    </update>
+
+    <update id="deleteById">
+        update review_record set is_deleted = 1, updated_at = now(3) where id = #{id}
+    </update>
+</mapper>

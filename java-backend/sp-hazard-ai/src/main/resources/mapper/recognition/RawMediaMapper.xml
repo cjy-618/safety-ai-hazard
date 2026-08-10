@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sau.sphazard.modules.recognition.mapper.RawMediaMapper">
+    <resultMap id="RawMediaResultMap" type="com.sau.sphazard.modules.recognition.entity.RawMedia">
+        <id column="id" property="id"/>
+        <result column="media_no" property="mediaNo"/>
+        <result column="batch_id" property="batchId"/>
+        <result column="source_id" property="sourceId"/>
+        <result column="org_unit_id" property="orgUnitId"/>
+        <result column="site_id" property="siteId"/>
+        <result column="file_name" property="fileName"/>
+        <result column="file_url" property="fileUrl"/>
+        <result column="thumb_url" property="thumbUrl"/>
+        <result column="file_type" property="fileType"/>
+        <result column="file_suffix" property="fileSuffix"/>
+        <result column="file_size" property="fileSize"/>
+        <result column="file_hash" property="fileHash"/>
+        <result column="width" property="width"/>
+        <result column="height" property="height"/>
+        <result column="shoot_time" property="shootTime"/>
+        <result column="collect_time" property="collectTime"/>
+        <result column="collect_location" property="collectLocation"/>
+        <result column="device_code" property="deviceCode"/>
+        <result column="quality_status" property="qualityStatus"/>
+        <result column="clean_status" property="cleanStatus"/>
+        <result column="sensitive_flag" property="sensitiveFlag"/>
+        <result column="meta_json" property="metaJson"/>
+        <result column="remark" property="remark"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="is_deleted" property="isDeleted"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        id, media_no, batch_id, source_id, org_unit_id, site_id, file_name, file_url, thumb_url,
+        file_type, file_suffix, file_size, file_hash, width, height, shoot_time, collect_time,
+        collect_location, device_code, quality_status, clean_status, sensitive_flag, meta_json,
+        remark, created_at, updated_at, is_deleted
+    </sql>
+
+    <select id="selectById" resultMap="RawMediaResultMap">
+        select <include refid="BaseColumns"/>
+        from raw_media
+        where id = #{id} and is_deleted = 0
+    </select>
+
+    <select id="selectByIdForUpdate" resultMap="RawMediaResultMap">
+        select <include refid="BaseColumns"/>
+        from raw_media
+        where id = #{id} and is_deleted = 0
+        for update
+    </select>
+
+    <select id="selectByFileHash" resultMap="RawMediaResultMap">
+        select <include refid="BaseColumns"/>
+        from raw_media
+        where file_hash = #{fileHash} and is_deleted = 0
+        limit 1
+    </select>
+
+    <select id="countAll" resultType="long">
+        select count(1)
+        from raw_media
+        where is_deleted = 0
+    </select>
+
+    <select id="countList" resultType="long">
+        select count(1)
+        from raw_media
+        where is_deleted = 0
+        <if test="keyword != null and keyword != ''">
+            and (
+                media_no like concat('%', #{keyword}, '%')
+                or file_name like concat('%', #{keyword}, '%')
+            )
+        </if>
+    </select>
+
+    <select id="selectList" resultMap="RawMediaResultMap">
+        select <include refid="BaseColumns"/>
+        from raw_media
+        where is_deleted = 0
+        <if test="keyword != null and keyword != ''">
+            and (
+                media_no like concat('%', #{keyword}, '%')
+                or file_name like concat('%', #{keyword}, '%')
+            )
+        </if>
+        order by created_at desc
+        limit #{limit}
+    </select>
+
+    <select id="selectPage" resultMap="RawMediaResultMap">
+        select <include refid="BaseColumns"/>
+        from raw_media
+        where is_deleted = 0
+        <if test="keyword != null and keyword != ''">
+            and (
+                media_no like concat('%', #{keyword}, '%')
+                or file_name like concat('%', #{keyword}, '%')
+            )
+        </if>
+        order by created_at desc
+        limit #{offset}, #{pageSize}
+    </select>
+
+    <insert id="insert" parameterType="com.sau.sphazard.modules.recognition.entity.RawMedia" useGeneratedKeys="true" keyProperty="id">
+        insert into raw_media (
+            media_no, batch_id, source_id, org_unit_id, site_id, file_name, file_url, thumb_url,
+            file_type, file_suffix, file_size, file_hash, width, height, shoot_time, collect_time,
+            collect_location, device_code, quality_status, clean_status, sensitive_flag, meta_json, remark
+        ) values (
+            #{mediaNo}, #{batchId}, #{sourceId}, #{orgUnitId}, #{siteId}, #{fileName}, #{fileUrl}, #{thumbUrl},
+            #{fileType}, #{fileSuffix}, #{fileSize}, #{fileHash}, #{width}, #{height}, #{shootTime}, #{collectTime},
+            #{collectLocation}, #{deviceCode}, #{qualityStatus}, #{cleanStatus}, #{sensitiveFlag}, #{metaJson}, #{remark}
+        )
+    </insert>
+
+    <insert id="batchInsert">
+        insert into raw_media (
+            media_no, batch_id, source_id, org_unit_id, site_id, file_name, file_url, thumb_url,
+            file_type, file_suffix, file_size, file_hash, width, height, shoot_time, collect_time,
+            collect_location, device_code, quality_status, clean_status, sensitive_flag, meta_json, remark
+        ) values
+        <foreach collection="list" item="item" separator=",">
+            (
+                #{item.mediaNo}, #{item.batchId}, #{item.sourceId}, #{item.orgUnitId}, #{item.siteId}, #{item.fileName}, #{item.fileUrl}, #{item.thumbUrl},
+                #{item.fileType}, #{item.fileSuffix}, #{item.fileSize}, #{item.fileHash}, #{item.width}, #{item.height}, #{item.shootTime}, #{item.collectTime},
+                #{item.collectLocation}, #{item.deviceCode}, #{item.qualityStatus}, #{item.cleanStatus}, #{item.sensitiveFlag}, #{item.metaJson}, #{item.remark}
+            )
+        </foreach>
+    </insert>
+
+    <update id="updateById" parameterType="com.sau.sphazard.modules.recognition.entity.RawMedia">
+        update raw_media
+        <set>
+            <if test="qualityStatus != null">quality_status = #{qualityStatus},</if>
+            <if test="cleanStatus != null">clean_status = #{cleanStatus},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            updated_at = now(3)
+        </set>
+        where id = #{id} and is_deleted = 0
+    </update>
+
+    <update id="deleteById">
+        update raw_media set is_deleted = 1, updated_at = now(3) where id = #{id}
+    </update>
+</mapper>

@@ -1,0 +1,4 @@
+# 可选依赖：仅在 Windows 上启用 AlertManager 的 TTS 语音播报时需要。
+# 用法：pip install -r requirements-tts-win.txt
+# 非 Windows 平台会自动跳过 TTS，无需安装本文件中的依赖。
+pywin32; sys_platform == "win32"

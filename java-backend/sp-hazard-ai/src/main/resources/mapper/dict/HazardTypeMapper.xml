@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sau.sphazard.modules.dict.mapper.HazardTypeMapper">
+    <resultMap id="HazardTypeResultMap" type="com.sau.sphazard.modules.dict.entity.HazardType">
+        <id column="id" property="id"/>
+        <result column="type_code" property="typeCode"/>
+        <result column="type_name" property="typeName"/>
+        <result column="type_category" property="typeCategory"/>
+        <result column="hazard_scene_id" property="hazardSceneId"/>
+        <result column="default_level_id" property="defaultLevelId"/>
+        <result column="object_type" property="objectType"/>
+        <result column="behavior_flag" property="behaviorFlag"/>
+        <result column="description" property="description"/>
+        <result column="status" property="status"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="is_deleted" property="isDeleted"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        id, type_code, type_name, type_category, hazard_scene_id, default_level_id, object_type,
+        behavior_flag, description, status, created_at, updated_at, is_deleted
+    </sql>
+
+    <select id="selectById" resultMap="HazardTypeResultMap">
+        select <include refid="BaseColumns"/> from hazard_type where id = #{id} and is_deleted = 0
+    </select>
+
+    <select id="selectByTypeCode" resultMap="HazardTypeResultMap">
+        select <include refid="BaseColumns"/> from hazard_type where type_code = #{typeCode} and is_deleted = 0 limit 1
+    </select>
+
+    <select id="selectByIds" resultMap="HazardTypeResultMap">
+        select <include refid="BaseColumns"/> from hazard_type
+        where is_deleted = 0 and id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <select id="selectList" resultType="com.sau.sphazard.modules.dict.vo.HazardTypeVO">
+        select ht.id,
+               ht.type_code as typeCode,
+               ht.type_name as typeName,
+               ht.type_category as typeCategory,
+               ht.default_level_id as defaultLevelId,
+               hl.level_name as defaultLevelName,
+               ht.description,
+               ht.status
+        from hazard_type ht
+        left join hazard_level hl on ht.default_level_id = hl.id and hl.is_deleted = 0
+        where ht.is_deleted = 0
+        <if test="keyword != null and keyword != ''">
+            and (
+                ht.type_code like concat('%', #{keyword}, '%')
+                or ht.type_name like concat('%', #{keyword}, '%')
+            )
+        </if>
+        order by ht.id asc
+    </select>
+
+    <select id="countList" resultType="long">
+        select count(1)
+        from hazard_type ht
+        where ht.is_deleted = 0
+        <if test="keyword != null and keyword != ''">
+            and (
+                ht.type_code like concat('%', #{keyword}, '%')
+                or ht.type_name like concat('%', #{keyword}, '%')
+            )
+        </if>
+    </select>
+
+    <select id="selectPage" resultType="com.sau.sphazard.modules.dict.vo.HazardTypeVO">
+        select ht.id,
+               ht.type_code as typeCode,
+               ht.type_name as typeName,
+               ht.type_category as typeCategory,
+               ht.default_level_id as defaultLevelId,
+               hl.level_name as defaultLevelName,
+               ht.description,
+               ht.status
+        from hazard_type ht
+        left join hazard_level hl on ht.default_level_id = hl.id and hl.is_deleted = 0
+        where ht.is_deleted = 0
+        <if test="keyword != null and keyword != ''">
+            and (
+                ht.type_code like concat('%', #{keyword}, '%')
+                or ht.type_name like concat('%', #{keyword}, '%')
+            )
+        </if>
+        order by ht.id asc
+        limit #{offset}, #{pageSize}
+    </select>
+
+    <select id="countEnabled" resultType="long">
+        select count(1) from hazard_type where status = 'ENABLED' and is_deleted = 0
+    </select>
+
+    <insert id="insert" parameterType="com.sau.sphazard.modules.dict.entity.HazardType" useGeneratedKeys="true" keyProperty="id">
+        insert into hazard_type (
+            type_code, type_name, type_category, hazard_scene_id, default_level_id, object_type, behavior_flag, description, status
+        ) values (
+            #{typeCode}, #{typeName}, #{typeCategory}, #{hazardSceneId}, #{defaultLevelId}, #{objectType}, #{behaviorFlag}, #{description}, #{status}
+        )
+    </insert>
+
+    <update id="updateById" parameterType="com.sau.sphazard.modules.dict.entity.HazardType">
+        update hazard_type
+        <set>
+            <if test="typeCode != null">type_code = #{typeCode},</if>
+            <if test="typeName != null">type_name = #{typeName},</if>
+            <if test="typeCategory != null">type_category = #{typeCategory},</if>
+            <if test="hazardSceneId != null">hazard_scene_id = #{hazardSceneId},</if>
+            <if test="defaultLevelId != null">default_level_id = #{defaultLevelId},</if>
+            <if test="objectType != null">object_type = #{objectType},</if>
+            <if test="behaviorFlag != null">behavior_flag = #{behaviorFlag},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="status != null">status = #{status},</if>
+            updated_at = now(3)
+        </set>
+        where id = #{id} and is_deleted = 0
+    </update>
+
+    <update id="deleteById">
+        update hazard_type set is_deleted = 1, updated_at = now(3) where id = #{id}
+    </update>
+</mapper>

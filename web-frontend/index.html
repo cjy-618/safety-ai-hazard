@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>智安识险 — 安全生产隐患 AI 识别</title>
+<style>
+/* ── Fonts ── */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&family=Noto+Serif+SC:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+/* ── Tokens ── */
+:root {
+  --cream: #FAF9F5; --cream2: #F3F1EA; --cream3: #EBE8DE;
+  --border: #E2DED2; --border-strong: #D4CFC0;
+  --text: #1C1C1A; --text2: #6E6C64; --text3: #9E9C94;
+  --accent: #D46B4A; --accent-hover: #C05A3A; --accent-bg: rgba(212,107,74,0.06);
+  --green: #3B8C5A; --green-bg: rgba(59,140,90,0.06);
+  --red: #C44A3F; --red-bg: rgba(196,74,63,0.05);
+  --orange: #C47A2E; --orange-bg: rgba(196,122,46,0.05);
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.04);
+  --shadow-md: 0 3px 12px rgba(0,0,0,0.06);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.08);
+  --radius-sm: 8px; --radius: 12px; --radius-lg: 18px;
+  --spring: cubic-bezier(0.22, 1.2, 0.36, 1);
+  --spring-soft: cubic-bezier(0.34, 1.3, 0.64, 1);
+  --spring-gentle: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ── Reset ── */
+*{margin:0;padding:0;box-sizing:border-box}
+html{ -webkit-font-smoothing:antialiased; }
+body{
+  background:var(--cream); color:var(--text);
+  font-family:'Noto Sans SC',system-ui,sans-serif;
+  font-weight:400; line-height:1.6; min-height:100vh; overflow-x:hidden;
+}
+
+/* ── Cursor ── */
+.cursor-dot{
+  position:fixed; pointer-events:none; z-index:9999;
+  width:8px; height:8px; border-radius:50%; background:var(--accent);
+  transform:translate(-50%,-50%); opacity:0.5;
+  transition: width 0.25s var(--spring-gentle), height 0.25s var(--spring-gentle), opacity 0.25s var(--spring-gentle);
+}
+.cursor-dot.on-interactive{ width:32px; height:32px; opacity:0.12; }
+.cursor-ring{
+  position:fixed; pointer-events:none; z-index:9998;
+  width:40px; height:40px; border-radius:50%;
+  border:1.5px solid var(--accent); opacity:0.2;
+  transform:translate(-50%,-50%);
+  transition: width 0.35s var(--spring-soft), height 0.35s var(--spring-soft), opacity 0.35s var(--spring-soft), border-color 0.35s var(--spring-soft);
+}
+.cursor-ring.on-interactive{ width:56px; height:56px; opacity:0.35; border-color:var(--accent-hover); }
+
+/* ── Header ── */
+.header{ display:flex; align-items:center; gap:14px; max-width:1200px; margin:0 auto; padding:28px 40px 0; }
+.header-logo{
+  width:38px; height:38px; background:var(--accent); border-radius:10px;
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Noto Serif SC',serif; font-size:20px; font-weight:700; color:#fff;
+  transition:transform 0.3s var(--spring);
+}
+.header-logo:hover{ transform:scale(1.08) rotate(-2deg); }
+.header-title{ font-family:'Noto Serif SC',serif; font-size:22px; font-weight:700; color:var(--text); letter-spacing:-0.3px; }
+.header-sub{ font-size:14px; color:var(--text2); font-weight:400; }
+.header-status{ margin-left:auto; display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text2); }
+.header-dot{ width:7px; height:7px; border-radius:50%; background:var(--green); transition:background 0.4s; }
+.header-dot.off{ background:var(--red); }
+
+/* ── Nav Tabs ── */
+.nav-tabs{ max-width:1200px; margin:0 auto; padding:20px 40px 0; display:flex; gap:0; }
+.nav-tab{
+  padding:10px 28px; border:none; background:transparent;
+  font-family:'Noto Sans SC',sans-serif; font-size:14px; font-weight:500;
+  color:var(--text3); cursor:pointer; border-bottom:2px solid transparent;
+  transition:all 0.35s var(--spring-gentle); display:inline-flex; align-items:center; gap:8px;
+}
+.nav-tab:hover{ color:var(--text2); }
+.nav-tab.active{ color:var(--accent); border-bottom-color:var(--accent); }
+.nav-tab .count{
+  display:inline-flex; align-items:center; justify-content:center;
+  min-width:20px; height:20px; padding:0 6px; border-radius:10px;
+  font-size:11px; font-weight:600; background:var(--cream3); color:var(--text2);
+}
+.nav-tab.active .count{ background:var(--accent-bg); color:var(--accent); }
+
+/* ── Sections ── */
+.section{ display:none; }
+.section.active{ display:block; }
+
+/* ── Hero ── */
+.hero{ max-width:1200px; margin:0 auto; padding:30px 40px 24px; }
+.hero-badge{
+  display:inline-flex; align-items:center; gap:6px;
+  padding:6px 16px; background:var(--accent-bg); border-radius:24px;
+  font-size:13px; font-weight:500; color:var(--accent); margin-bottom:24px;
+  animation:fadeUp 0.7s var(--spring-gentle) both;
+}
+.hero-badge .pulse{ width:6px; height:6px; border-radius:50%; background:var(--accent); animation:pulse 2s ease-in-out infinite; }
+@keyframes pulse{ 0%,100%{opacity:0.4} 50%{opacity:1} }
+.hero h1{
+  font-family:'Noto Serif SC',serif; font-size:clamp(36px,5vw,52px);
+  font-weight:700; line-height:1.2; letter-spacing:-1px; color:var(--text); max-width:700px;
+  animation:fadeUp 0.7s var(--spring-gentle) 0.08s both;
+}
+.hero p{
+  font-size:17px; color:var(--text2); max-width:560px; margin-top:20px;
+  animation:fadeUp 0.7s var(--spring-gentle) 0.16s both;
+}
+
+.pipeline-row{ display:flex; align-items:center; gap:10px; margin-top:36px; flex-wrap:wrap; animation:fadeUp 0.7s var(--spring-gentle) 0.22s both; }
+.pipeline-step{
+  display:flex; align-items:center; gap:8px; padding:8px 18px; border-radius:24px;
+  font-size:13px; font-weight:500; background:var(--cream2); border:1px solid var(--border); color:var(--text2);
+  transition: all 0.4s var(--spring-gentle);
+}
+.pipeline-step.active{ background:var(--accent-bg); border-color:var(--accent); color:var(--accent); }
+.pipeline-step.done{ border-color:var(--border-strong); color:var(--text); }
+.pipeline-arrow{ font-size:18px; color:var(--border-strong); transition:color 0.4s; }
+.pipeline-arrow.flow{ color:var(--accent); animation: arrowFlow 0.8s ease-in-out infinite; }
+@keyframes arrowFlow{ 0%,100%{opacity:0.3} 50%{opacity:1} }
+@keyframes fadeUp{ from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+
+/* ── Main Grid ── */
+.main{ max-width:1200px; margin:0 auto; padding:0 40px 60px; display:grid; grid-template-columns:1fr 480px; gap:32px; }
+@media (max-width:960px){ .main{grid-template-columns:1fr} }
+
+/* ── Upload Card ── */
+.upload-card{
+  background:#fff; border-radius:var(--radius-lg); border:1px solid var(--border);
+  padding:32px; box-shadow:var(--shadow-sm);
+  animation:fadeUp 0.7s var(--spring-gentle) 0.3s both;
+  transition: box-shadow 0.4s var(--spring-gentle);
+}
+.upload-card:hover{ box-shadow:var(--shadow-md); }
+.drop-zone{
+  border:2px dashed var(--border); border-radius:var(--radius);
+  padding:64px 32px; text-align:center; cursor:pointer; background:var(--cream);
+  transition: all 0.5s var(--spring);
+}
+.drop-zone:hover{ border-color:var(--accent); background:var(--accent-bg); transform: scale(1.008); }
+.drop-zone.drag-over{ border-style:solid; border-color:var(--accent); background:var(--accent-bg); transform:scale(1.012); }
+.drop-icon{ font-size:48px; margin-bottom:12px; transition:transform 0.5s var(--spring); }
+.drop-zone:hover .drop-icon{ transform:translateY(-4px); }
+.drop-zone h3{ font-family:'Noto Serif SC',serif; font-size:19px; font-weight:600; margin-bottom:6px; }
+.drop-zone .hint{ font-size:13px; color:var(--text3); margin-top:12px; }
+
+/* ── Preview ── */
+.preview-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(140px,1fr)); gap:12px; margin-top:20px; }
+.preview-item{
+  position:relative; border-radius:var(--radius-sm); overflow:hidden;
+  aspect-ratio:4/3; background:var(--cream2); border:1px solid var(--border);
+  transition:all 0.4s var(--spring);
+  animation: springIn 0.5s var(--spring) both;
+}
+@keyframes springIn{ 0%{transform:scale(0.85);opacity:0} 60%{transform:scale(1.03)} 80%{transform:scale(0.98)} 100%{transform:scale(1);opacity:1} }
+.preview-item:hover{ transform:translateY(-3px) scale(1.02); box-shadow:var(--shadow-md); }
+.preview-item img{ width:100%; height:100%; object-fit:cover; }
+.preview-item .remove{
+  position:absolute; top:6px; right:6px; width:24px; height:24px;
+  border-radius:50%; background:rgba(28,28,26,0.8); color:#fff;
+  border:none; cursor:pointer; font-size:13px;
+  display:flex; align-items:center; justify-content:center;
+  opacity:0; transition:all 0.3s var(--spring);
+}
+.preview-item:hover .remove{ opacity:1; }
+.preview-item .remove:hover{ background:var(--red); transform:scale(1.2); }
+.preview-item .filename{
+  position:absolute; bottom:0; left:0; right:0;
+  padding:6px 10px; background:linear-gradient(transparent,rgba(0,0,0,0.7));
+  font-size:11px; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+
+/* ── Buttons ── */
+.btn-row{ display:flex; gap:12px; margin-top:20px; flex-wrap:wrap; }
+.btn{
+  padding:12px 28px; border-radius:var(--radius); border:none;
+  font-family:'Noto Sans SC',sans-serif; font-size:15px; font-weight:600;
+  cursor:pointer; transition:all 0.35s var(--spring);
+  display:inline-flex; align-items:center; gap:8px;
+}
+.btn-primary{ background:var(--accent); color:#fff; box-shadow:0 2px 12px rgba(212,107,74,0.2); }
+.btn-primary:hover{ background:var(--accent-hover); transform:translateY(-1px); box-shadow:0 4px 20px rgba(212,107,74,0.28); }
+.btn-primary:active{ transform:scale(0.97); transition:transform 0.1s; }
+.btn-primary:disabled{ opacity:0.45; cursor:not-allowed; transform:none!important; box-shadow:none; }
+.btn-secondary{ background:var(--cream2); color:var(--text2); border:1px solid var(--border); }
+.btn-secondary:hover{ background:var(--cream3); color:var(--text); transform:translateY(-1px); }
+.btn .spinner{ width:18px; height:18px; border:2.5px solid rgba(255,255,255,0.4); border-top-color:#fff; border-radius:50%; animation:spin 0.7s linear infinite; }
+@keyframes spin{ to{transform:rotate(360deg)} }
+
+/* ── Progress Bar ── */
+.progress-wrap{ width:100%; height:5px; background:var(--cream3); border-radius:3px; overflow:hidden; margin-top:16px; }
+.progress-fill{ height:100%; background:var(--accent); border-radius:3px; width:0%; transition:width 0.6s var(--spring-gentle); }
+
+/* ── Results Panel ── */
+.results-panel{ animation:fadeUp 0.7s var(--spring-gentle) 0.36s both; }
+.results-empty{
+  height:400px; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  color:var(--text3); text-align:center; gap:12px;
+  background:#fff; border-radius:var(--radius-lg); border:1px solid var(--border);
+}
+.results-empty .icon{ font-size:56px; opacity:0.25; }
+.results-empty p{ font-size:14px; }
+
+/* ── Filter Bar ── */
+.filter-bar{ display:none; gap:10px; margin-bottom:18px; align-items:center; flex-wrap:wrap; }
+.filter-bar.show{ display:flex; }
+.filter-select, .filter-input{
+  padding:8px 14px; border:1px solid var(--border); border-radius:var(--radius-sm);
+  font-family:'Noto Sans SC',sans-serif; font-size:13px; background:#fff; color:var(--text);
+  transition:border-color 0.3s;
+}
+.filter-select:focus, .filter-input:focus{ outline:none; border-color:var(--accent); }
+.filter-count{ font-size:12px; color:var(--text3); margin-left:auto; }
+
+/* ── Summary ── */
+.summary-row{ display:flex; gap:10px; margin-bottom:20px; }
+.summary-item{
+  flex:1; padding:18px 16px; border-radius:var(--radius);
+  text-align:center; background:#fff; border:1px solid var(--border);
+  transition:all 0.35s var(--spring);
+  animation:springIn 0.5s var(--spring) both;
+}
+.summary-item:nth-child(1){animation-delay:0s}
+.summary-item:nth-child(2){animation-delay:0.06s}
+.summary-item:nth-child(3){animation-delay:0.12s}
+.summary-item:hover{ transform:translateY(-2px); box-shadow:var(--shadow-md); }
+.summary-item .num{ font-family:'Noto Serif SC',serif; font-size:36px; font-weight:700; line-height:1; }
+.summary-item .label{ font-size:12px; color:var(--text2); margin-top:6px; }
+.summary-item.is-red{ border-color:rgba(196,74,63,0.2); }
+.summary-item.is-red .num{ color:var(--red); }
+.summary-item.is-orange{ border-color:rgba(196,122,46,0.2); }
+.summary-item.is-orange .num{ color:var(--orange); }
+
+.stat-detail{
+  display:flex; gap:14px; margin-bottom:20px; flex-wrap:wrap;
+}
+.stat-detail-item{
+  flex:1; min-width:140px; padding:14px 18px; background:#fff;
+  border:1px solid var(--border); border-radius:var(--radius);
+  text-align:center;
+}
+.stat-detail-item .s-label{ font-size:12px; color:var(--text3); margin-bottom:4px; }
+.stat-detail-item .s-value{ font-size:17px; font-weight:600; color:var(--text); }
+
+.export-row{ display:flex; gap:10px; margin-bottom:18px; flex-wrap:wrap; }
+
+/* ── Result Card ── */
+.result-card{
+  background:#fff; border-radius:var(--radius-lg);
+  border:1px solid var(--border); margin-bottom:14px; overflow:hidden;
+  box-shadow:var(--shadow-sm);
+  animation: fadeUp 0.5s var(--spring-gentle) both;
+  transition: box-shadow 0.4s var(--spring-gentle);
+}
+.result-card:hover{ box-shadow:var(--shadow-md); }
+.result-card .card-body{ padding:20px; }
+.result-card .card-header{ display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+.result-card .filename{ font-size:14px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; }
+.tag{ display:inline-flex; padding:3px 12px; border-radius:24px; font-size:12px; font-weight:500; }
+.tag-ok{ background:var(--green-bg); color:var(--green); }
+.tag-fail{ background:var(--red-bg); color:var(--red); }
+
+/* ── Result Image Stage with Bbox ── */
+.result-img-stage{
+  position:relative; display:inline-block; max-width:100%;
+  margin-bottom:14px; border-radius:var(--radius); overflow:hidden;
+  border:1px solid var(--border); background:var(--cream2); line-height:0;
+  cursor:default;
+}
+.result-img-stage img{ display:block; max-width:100%; height:auto; }
+.bbox-rect{
+  position:absolute; border:2px solid var(--accent); border-radius:4px;
+  background:transparent; pointer-events:none;
+  transition:border-width 0.2s, opacity 0.2s, box-shadow 0.2s; opacity:0.5;
+}
+.bbox-rect.lvl-3{ border-color:var(--red); background:rgba(196,74,63,0.07); }
+.bbox-rect.lvl-2{ border-color:var(--orange); background:rgba(196,122,46,0.07); }
+.bbox-rect.lvl-1{ border-color:var(--accent); background:rgba(212,107,74,0.05); }
+.bbox-rect.highlight{ border-width:3.5px; opacity:1; z-index:10!important; box-shadow:0 0 14px rgba(0,0,0,0.12); }
+.bbox-label{
+  position:absolute; top:-22px; left:0; padding:2px 8px; border-radius:5px;
+  font-size:10px; font-weight:500; color:#fff; white-space:nowrap; pointer-events:none;
+  opacity:0; transition:opacity 0.25s; z-index:11;
+}
+.bbox-rect.highlight .bbox-label{ opacity:1; }
+.lvl-3 .bbox-label{ background:var(--red); }
+.lvl-2 .bbox-label{ background:var(--orange); }
+.lvl-1 .bbox-label{ background:var(--accent); }
+
+.hazard-item{
+  border:1px solid var(--border); border-radius:var(--radius);
+  padding:16px; margin-top:10px; cursor:pointer;
+  transition:all 0.3s var(--spring-gentle);
+  animation:springIn 0.45s var(--spring) both;
+}
+.hazard-item:hover{ transform:translateX(3px); border-color:var(--border-strong); }
+.hazard-item.lvl-3{ border-left:3px solid var(--red); background:var(--red-bg); }
+.hazard-item.lvl-2{ border-left:3px solid var(--orange); background:var(--orange-bg); }
+.hazard-item.lvl-1{ border-left:3px solid var(--accent); }
+.hazard-item .haz-header{ display:flex; align-items:center; gap:12px; margin-bottom:8px; }
+.haz-badge{ padding:3px 10px; border-radius:5px; font-size:11px; font-weight:700; letter-spacing:1.5px; }
+.lvl-3 .haz-badge{ background:var(--red); color:#fff; }
+.lvl-2 .haz-badge{ background:var(--orange); color:#fff; }
+.lvl-1 .haz-badge{ background:var(--accent); color:#fff; }
+.hazard-item .haz-type{ font-size:15px; font-weight:600; flex:1; }
+.hazard-item .haz-score{ font-family:'JetBrains Mono',monospace; font-size:18px; font-weight:500; }
+.hazard-item .haz-reason{ font-size:13px; color:var(--text2); line-height:1.65; }
+.hazard-item .haz-meta{ display:flex; gap:18px; margin-top:8px; font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--text3); }
+
+/* ── History ── */
+.history-list{ padding:0; }
+.history-entry{
+  background:#fff; border-radius:var(--radius); border:1px solid var(--border);
+  padding:20px; margin-bottom:12px; cursor:pointer;
+  transition:all 0.3s var(--spring-gentle); box-shadow:var(--shadow-sm);
+  animation:fadeUp 0.4s var(--spring-gentle) both;
+}
+.history-entry:hover{ box-shadow:var(--shadow-md); border-color:var(--border-strong); }
+.history-entry .entry-header{ display:flex; align-items:center; gap:12px; margin-bottom:10px; }
+.history-entry .entry-date{ font-size:12px; color:var(--text3); font-family:'JetBrains Mono',monospace; }
+.history-entry .entry-summary{ display:flex; gap:12px; margin-bottom:8px; font-size:13px; color:var(--text2); }
+.history-entry .entry-files{ font-size:12px; color:var(--text3); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.history-entry .entry-actions{ display:flex; gap:8px; margin-top:10px; }
+.history-empty{ text-align:center; padding:60px 20px; color:var(--text3); }
+.history-empty .icon{ font-size:48px; opacity:0.2; margin-bottom:12px; }
+
+/* ── Toast ── */
+.toast{
+  position:fixed; bottom:40px; left:50%; transform:translateX(-50%);
+  background:var(--text); color:#fff; padding:10px 24px; border-radius:24px;
+  font-size:13px; font-weight:500; z-index:9991; pointer-events:none;
+  animation:toastIn 0.4s var(--spring-gentle) both;
+}
+@keyframes toastIn{ from{opacity:0;transform:translateX(-50%) translateY(12px)} to{opacity:1;transform:translateX(-50%) translateY(0)} }
+
+/* ── Login ── */
+.login-overlay{
+  position:fixed; inset:0; z-index:10000; display:flex;
+  align-items:center; justify-content:center;
+  background:var(--cream);
+  animation:fadeUp 0.5s var(--spring-gentle);
+}
+.login-overlay.hidden{ display:none; }
+.login-card{
+  width:400px; max-width:90vw; background:#fff;
+  border-radius:var(--radius-lg); border:1px solid var(--border);
+  padding:48px 40px; box-shadow:var(--shadow-lg);
+  text-align:center;
+}
+.login-card .login-logo{
+  width:56px; height:56px; background:var(--accent); border-radius:14px;
+  display:flex; align-items:center; justify-content:center; margin:0 auto 20px;
+  font-family:'Noto Serif SC',serif; font-size:28px; font-weight:700; color:#fff;
+}
+.login-card h2{ font-family:'Noto Serif SC',serif; font-size:24px; margin-bottom:6px; }
+.login-card .login-sub{ font-size:14px; color:var(--text3); margin-bottom:32px; }
+.login-field{ margin-bottom:18px; text-align:left; }
+.login-field label{ display:block; font-size:13px; font-weight:500; margin-bottom:6px; color:var(--text2); }
+.login-field input{
+  width:100%; padding:12px 16px; border:1px solid var(--border);
+  border-radius:var(--radius); font-size:15px; font-family:'Noto Sans SC',sans-serif;
+  color:var(--text); background:var(--cream); transition:border-color 0.3s;
+}
+.login-field input:focus{ outline:none; border-color:var(--accent); background:#fff; }
+.login-err{ color:var(--red); font-size:13px; margin-top:6px; display:none; }
+.login-card .btn{ width:100%; justify-content:center; margin-top:8px; }
+.login-hint{ font-size:12px; color:var(--text3); margin-top:20px; line-height:1.8; }
+
+/* ── User Menu ── */
+.header-user{ margin-left:12px; display:flex; align-items:center; gap:8px; }
+.header-user .avatar{
+  width:30px; height:30px; border-radius:50%; background:var(--accent);
+  display:flex; align-items:center; justify-content:center;
+  font-size:14px; font-weight:600; color:#fff;
+}
+.header-user .uname{ font-size:13px; color:var(--text2); }
+.header-user .logout-btn{
+  font-size:12px; color:var(--text3); cursor:pointer; border:none; background:none;
+  padding:4px 8px; border-radius:4px; transition:color 0.3s;
+}
+.header-user .logout-btn:hover{ color:var(--red); }
+
+/* ── Footer ── */
+.footer{ max-width:1200px; margin:0 auto; padding:0 40px 40px; font-size:12px; color:var(--text3); }
+
+/* ── Print ── */
+@media print{
+  .cursor-dot,.cursor-ring,.header-status,.hero,.upload-card,.nav-tabs,.footer,.btn-row,.filter-bar,
+  .export-row,.history-actions,.progress-wrap{ display:none!important; }
+  body{ background:#fff; font-size:12pt; }
+  .main{ grid-template-columns:1fr; max-width:100%; padding:0; margin:0; }
+  .result-card{ break-inside:avoid; box-shadow:none; border:1px solid #ccc; }
+  .hazard-item{ break-inside:avoid; }
+  .summary-row{ break-inside:avoid; }
+  .result-img-stage{ break-inside:avoid; }
+}
+</style>
+</head>
+<body>
+
+<div class="cursor-dot" id="cursorDot"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- ═══ Login Overlay ═══ -->
+<div class="login-overlay" id="loginOverlay">
+<div class="login-card">
+  <div class="login-logo">安</div>
+  <h2>智安识险</h2>
+  <p class="login-sub">安全生产隐患 AI 识别系统</p>
+  <div class="login-field"><label>用户名</label><input type="text" id="loginUser" placeholder="请输入用户名" autocomplete="username"></div>
+  <div class="login-field"><label>密码</label><input type="password" id="loginPass" placeholder="请输入密码" autocomplete="current-password"></div>
+  <div class="login-err" id="loginErr">用户名或密码错误</div>
+  <button class="btn btn-primary" id="btnLogin">登 录</button>
+  <p class="login-hint">演示账号：admin / admin123<br>或任意输入直接进入（本地演示模式）</p>
+</div>
+</div>
+
+<header class="header">
+  <div class="header-logo">安</div>
+  <span class="header-title">智安识险</span>
+  <span class="header-sub">安全生产隐患 AI 识别系统</span>
+  <div class="header-status"><span class="header-dot" id="statusDot"></span><span id="statusLabel">检测中</span></div>
+  <div class="header-user" id="headerUser" style="display:none">
+    <div class="avatar" id="userAvatar">安</div>
+    <span class="uname" id="userName"></span>
+    <button class="logout-btn" id="btnLogout">退出</button>
+  </div>
+</header>
+
+<nav class="nav-tabs" id="navTabs">
+  <button class="nav-tab active" data-tab="recognize">识别<span class="count" id="tabFileCount">0</span></button>
+  <button class="nav-tab" data-tab="history">历史<span class="count" id="tabHistoryCount">0</span></button>
+</nav>
+
+<!-- ===== Recognize Section ===== -->
+<div class="section active" id="secRecognize">
+
+<section class="hero">
+  <div class="hero-badge"><span class="pulse"></span>多模态 AI 流水线</div>
+  <h1>让每一张现场照片<br>都被 AI 安全审视</h1>
+  <p>上传工地、工厂现场图片，系统通过 SAM 区域分割 + YOLO 目标检测 + 大模型视觉推理，自动识别 32 类安全隐患。</p>
+  <div class="pipeline-row">
+    <div class="pipeline-step" id="sSam">SAM 区域分割</div>
+    <span class="pipeline-arrow" id="a1">→</span>
+    <div class="pipeline-step" id="sYolo">YOLO 目标检测</div>
+    <span class="pipeline-arrow" id="a2">→</span>
+    <div class="pipeline-step" id="sQwen">Qwen-VL 隐患推理</div>
+  </div>
+</section>
+
+<div class="main">
+  <section class="upload-section">
+    <div class="upload-card">
+      <div class="drop-zone" id="dropZone">
+        <div class="drop-icon">◻</div>
+        <h3>拖放现场图片</h3>
+        <p style="color:var(--text2);font-size:14px">或点击此区域选择 · 或 Ctrl+V 粘贴</p>
+        <p class="hint">JPG / PNG · 最多 20 张 · 单张 ≤10MB</p>
+      </div>
+      <input type="file" id="fileInput" accept="image/jpeg,image/png" multiple hidden>
+      <div class="preview-grid" id="previewGrid"></div>
+      <div class="progress-wrap" id="progressWrap" style="display:none"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="btn-row" id="btnRow" style="display:none">
+        <button class="btn btn-secondary" id="btnClear">清空</button>
+        <button class="btn btn-primary" id="btnAnalyze">开始识别</button>
+      </div>
+    </div>
+  </section>
+  <section class="results-panel" id="resultsPanel">
+    <div class="results-empty" id="resultsEmpty">
+      <div class="icon">◈</div><p>等待上传图片</p><p style="font-size:12px">识别结果将在此呈现</p>
+    </div>
+    <div class="filter-bar" id="filterBar">
+      <select class="filter-select" id="filterLevel"><option value="">全部等级</option><option value="3">重大隐患</option><option value="2">较大隐患</option><option value="1">一般隐患</option></select>
+      <input class="filter-input" id="filterType" placeholder="搜索隐患类型..." autocomplete="off">
+      <span class="filter-count" id="filterCount"></span>
+    </div>
+    <div class="export-row" id="exportRow" style="display:none">
+      <button class="btn btn-secondary" id="btnExportJSON">导出 JSON</button>
+      <button class="btn btn-secondary" id="btnPrint">打印报告</button>
+    </div>
+    <div id="resultsContent"></div>
+  </section>
+</div>
+</div>
+
+<!-- ===== History Section ===== -->
+<div class="section" id="secHistory">
+  <div style="max-width:1200px; margin:0 auto; padding:20px 40px 60px;">
+    <div class="history-actions" style="display:flex; gap:10px; margin-bottom:20px; justify-content:flex-end">
+      <button class="btn btn-secondary" id="btnClearHistory">清空全部历史</button>
+    </div>
+    <div class="history-list" id="historyList"></div>
+    <div class="history-empty" id="historyEmpty">
+      <div class="icon">◈</div><p style="color:var(--text3)">暂无识别记录</p>
+    </div>
+  </div>
+</div>
+
+<div class="footer">© 2026 智安识险 · 所有识别结果仅供参考</div>
+
+<script>
+// ══════════════════════════════════════════
+//  Login / Session
+// ══════════════════════════════════════════
+const LOGIN_KEY='zhian_session_v1';
+const LOGIN_OVERLAY=document.getElementById('loginOverlay');
+const LOGIN_ERR=document.getElementById('loginErr');
+const HEADER_USER=document.getElementById('headerUser');
+
+function getSession(){ try{return JSON.parse(localStorage.getItem(LOGIN_KEY))}catch{return null} }
+function saveSession(u){ localStorage.setItem(LOGIN_KEY,JSON.stringify(u)) }
+function clearSession(){ localStorage.removeItem(LOGIN_KEY) }
+
+function showLogin(){ LOGIN_OVERLAY.classList.remove('hidden');HEADER_USER.style.display='none' }
+function hideLogin(){ LOGIN_OVERLAY.classList.add('hidden');HEADER_USER.style.display='flex' }
+
+document.getElementById('btnLogin').addEventListener('click',()=>{
+  const u=document.getElementById('loginUser').value.trim();
+  const p=document.getElementById('loginPass').value.trim();
+  if(!u){LOGIN_ERR.textContent='请输入用户名';LOGIN_ERR.style.display='block';return}
+  if(!p){LOGIN_ERR.textContent='请输入密码';LOGIN_ERR.style.display='block';return}
+  // Demo mode: any non-empty credentials pass
+  if(p.length>0&&u.length>0){
+    const session={username:u, avatar:u.charAt(0).toUpperCase(), ts:Date.now()};
+    saveSession(session);
+    document.getElementById('userName').textContent=u;
+    document.getElementById('userAvatar').textContent=u.charAt(0).toUpperCase();
+    hideLogin();LOGIN_ERR.style.display='none';
+    showToast('欢迎，'+u);
+  }else{
+    LOGIN_ERR.textContent='用户名或密码错误';LOGIN_ERR.style.display='block';
+  }
+});
+document.getElementById('loginPass').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('btnLogin').click()});
+document.getElementById('btnLogout').addEventListener('click',()=>{clearSession();showLogin();showToast('已退出登录')});
+
+// Init: check existing session
+(function(){
+  const s=getSession();
+  if(s){
+    document.getElementById('userName').textContent=s.username;
+    document.getElementById('userAvatar').textContent=s.avatar||'安';
+    hideLogin();
+  }else{
+    showLogin();
+  }
+})();
+
+// ══════════════════════════════════════════
+//  Cursor Animation
+// ══════════════════════════════════════════
+const dot=document.getElementById('cursorDot'), ring=document.getElementById('cursorRing');
+let mx=0,my=0, dx=0,dy=0, rdx=400,rdy=400;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY});
+function animCursor(){
+  dx+=(mx-dx)*0.12; dy+=(my-dy)*0.12;
+  rdx+=(mx-rdx)*0.05; rdy+=(my-rdy)*0.05;
+  dot.style.left=dx+'px'; dot.style.top=dy+'px';
+  ring.style.left=rdx+'px'; ring.style.top=rdy+'px';
+  requestAnimationFrame(animCursor);
+}
+animCursor();
+document.querySelectorAll('.btn,.drop-zone,.preview-item,.result-card,.hazard-item,.summary-item,.header-logo,a,.nav-tab,.history-entry,.stat-detail-item').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{dot.classList.add('on-interactive');ring.classList.add('on-interactive')});
+  el.addEventListener('mouseleave',()=>{dot.classList.remove('on-interactive');ring.classList.remove('on-interactive')});
+});
+
+// ══════════════════════════════════════════
+//  State & Constants
+// ══════════════════════════════════════════
+const HISTORY_KEY='zhian_history_v1', MAX_HISTORY=50;
+const state={
+  files:[],
+  lastResponse:null,
+  fileUrlMap:new Map(),
+  filterLevel:'',
+  filterType:'',
+  analyzeTimer:null,
+  elapsedSec:0,
+};
+const DZ=document.getElementById('dropZone'), FI=document.getElementById('fileInput');
+const PG=document.getElementById('previewGrid'), BR=document.getElementById('btnRow');
+const BA=document.getElementById('btnAnalyze'), BC=document.getElementById('btnClear');
+const RC=document.getElementById('resultsContent'), RE=document.getElementById('resultsEmpty');
+const SD=document.getElementById('statusDot'), SL=document.getElementById('statusLabel');
+const PW=document.getElementById('progressWrap'), PF=document.getElementById('progressFill');
+const FB=document.getElementById('filterBar'), ER=document.getElementById('exportRow');
+const HL=document.getElementById('historyList'), HE=document.getElementById('historyEmpty');
+
+const NAMES={
+  1:'未戴安全帽',2:'未穿反光背心',3:'禁烟区吸烟',4:'消防通道堵塞',
+  5:'灭火器缺失',6:'灭火器过期',7:'私拉乱接电线',8:'电线裸露',
+  9:'缺少安全警示标志',10:'物料堆放混乱',11:'叉车占用通道',12:'危险化学品泄漏',
+  13:'缺少防护栏',14:'安全网破损',15:'梯子使用不规范',16:'气瓶摆放不规范',
+  17:'未使用个人防护装备',18:'工具散落地面',19:'疏散通道堵塞',20:'危险品存放不规范',
+  21:'粉尘堆积严重',22:'高处坠落风险',23:'叉车碰撞风险',24:'人员疲劳作业',
+  25:'车辆超速',26:'人员聚集风险',27:'设备超负荷运行',28:'违规操作设备',
+  29:'动火作业风险',30:'高空坠物风险',31:'未经授权进入危险区域',32:'车辆倒车盲区风险'
+};
+const LVLS={1:'一般隐患',2:'较大隐患',3:'重大隐患'};
+
+// ══════════════════════════════════════════
+//  Utilities
+// ══════════════════════════════════════════
+function esc(s){const d=document.createElement('div');d.textContent=s||'';return d.innerHTML}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
+function showToast(msg){
+  const t=document.createElement('div');t.className='toast';t.textContent=msg;
+  document.body.appendChild(t);
+  setTimeout(()=>{t.style.opacity='0';setTimeout(()=>t.remove(),400)},2500);
+}
+
+function parseBbox(bboxJson){
+  if(!bboxJson) return null;
+  try{
+    const v=typeof bboxJson==='string'?JSON.parse(bboxJson):bboxJson;
+    const clamp=(val,min,max)=>Math.min(Math.max(val,min),max);
+    const x=clamp(v.x,0,100), y=clamp(v.y,0,100);
+    return {x, y, w:clamp(v.w,0,100-x), h:clamp(v.h,0,100-y)};
+  }catch{return null}
+}
+
+function buildFileUrlMap(){
+  state.fileUrlMap.clear();
+  state.files.forEach(f=>{state.fileUrlMap.set(f.name, URL.createObjectURL(f))});
+}
+
+// ══════════════════════════════════════════
+//  Navigation Tabs
+// ══════════════════════════════════════════
+document.getElementById('navTabs').addEventListener('click',e=>{
+  const tab=e.target.closest('.nav-tab'); if(!tab) return;
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  tab.classList.add('active');
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById(tab.dataset.tab==='history'?'secHistory':'secRecognize').classList.add('active');
+  if(tab.dataset.tab==='history') renderHistory();
+});
+function updateTabCounts(){
+  document.getElementById('tabFileCount').textContent=state.files.length;
+  const hist=loadHistory();
+  document.getElementById('tabHistoryCount').textContent=hist.length;
+}
+
+// ══════════════════════════════════════════
+//  API 基础地址配置（根据实际部署修改）
+// ══════════════════════════════════════════
+const API_BASE = 'http://127.0.0.1:8000';  // Python AI 推理服务地址
+
+// ══════════════════════════════════════════
+//  Health Check
+// ══════════════════════════════════════════
+async function checkHealth(){
+  try{
+    const r=await fetch(API_BASE + '/api/v1/health');const d=await r.json();
+    SD.classList.remove('off');SL.textContent=d.device+' · 就绪';
+  }catch(e){SD.classList.add('off');SL.textContent='API 未连接'}
+}
+checkHealth();setInterval(checkHealth,15000);
+
+// ══════════════════════════════════════════
+//  File Handling
+// ══════════════════════════════════════════
+DZ.addEventListener('click',()=>FI.click());
+DZ.addEventListener('dragover',e=>{e.preventDefault();DZ.classList.add('drag-over')});
+DZ.addEventListener('dragleave',()=>DZ.classList.remove('drag-over'));
+DZ.addEventListener('drop',e=>{e.preventDefault();DZ.classList.remove('drag-over');addFiles(e.dataTransfer.files)});
+FI.addEventListener('change',()=>{addFiles(FI.files);FI.value=''});
+
+function addFiles(fl){
+  const r=20-state.files.length, add=Math.min(fl.length,r);
+  if(fl.length>r) alert('最多 20 张，已添加 '+add+' 张');
+  for(let i=0;i<add;i++){const f=fl[i];if(!f.type.match(/image\/(jpeg|png)/))continue;if(f.size>10*1024*1024){alert(f.name+' >10MB');continue};state.files.push(f)}
+  renderPreviews(); updateTabCounts();
+}
+function removeFile(i){state.files.splice(i,1);renderPreviews();updateTabCounts()}
+function clearAll(){state.files=[];renderPreviews();RC.innerHTML='';RE.style.display='flex';FB.classList.remove('show');ER.style.display='none';state.lastResponse=null;updateTabCounts()}
+
+function renderPreviews(){
+  PG.innerHTML='';state.files.forEach((f,i)=>{
+    const d=document.createElement('div');d.className='preview-item';d.style.animationDelay=i*0.05+'s';
+    const img=document.createElement('img');img.src=URL.createObjectURL(f);
+    const b=document.createElement('button');b.className='remove';b.textContent='×';b.onclick=e=>{e.stopPropagation();removeFile(i)};
+    const fn=document.createElement('div');fn.className='filename';fn.textContent=f.name;
+    d.append(img,b,fn);PG.appendChild(d);
+  });
+  BR.style.display=state.files.length?'flex':'none';
+}
+BC.addEventListener('click',clearAll);
+
+// ── Paste-to-upload ──
+document.addEventListener('paste',e=>{
+  if(document.activeElement&&(document.activeElement.tagName==='INPUT'||document.activeElement.tagName==='TEXTAREA')) return;
+  const items=e.clipboardData?.items; if(!items) return;
+  const imgs=[];
+  for(let i=0;i<items.length;i++){if(items[i].type.startsWith('image/')){const f=items[i].getAsFile();if(f) imgs.push(f)}}
+  if(imgs.length>0){e.preventDefault();addFiles(imgs);showToast('已粘贴 '+imgs.length+' 张图片')}
+});
+
+// ══════════════════════════════════════════
+//  Pipeline Animation
+// ══════════════════════════════════════════
+function setStage(s){
+  ['sSam','sYolo','sQwen'].forEach((id,i)=>{
+    const el=document.getElementById(id);
+    if(s>i+1) el.className='pipeline-step done';
+    else if(s===i+1) el.className='pipeline-step active';
+    else el.className='pipeline-step';
+  });
+  document.getElementById('a1').classList.toggle('flow',s>=2);
+  document.getElementById('a2').classList.toggle('flow',s>=3);
+}
+function resetPipeline(){
+  document.querySelectorAll('.pipeline-step').forEach(s=>s.className='pipeline-step');
+  document.querySelectorAll('.pipeline-arrow').forEach(a=>a.classList.remove('flow'));
+}
+
+// ── Progress ──
+let gProgressTimer=null;
+function startProgress(){
+  PW.style.display='';PF.style.width='0%';
+  let pct=0;
+  gProgressTimer=setInterval(()=>{pct+=(90-pct)*0.06;PF.style.width=Math.min(pct,90)+'%'},600);
+}
+function finishProgress(){
+  clearInterval(gProgressTimer);
+  PF.style.width='100%';
+  setTimeout(()=>{PW.style.display='none';PF.style.width='0%'},800);
+}
+
+// ══════════════════════════════════════════
+//  Analyze
+// ══════════════════════════════════════════
+BA.addEventListener('click',async()=>{
+  if(!state.files.length) return;
+  BA.disabled=true;
+  BA.innerHTML='<span class="spinner"></span>识别中...';
+  state.elapsedSec=0;
+  state.analyzeTimer=setInterval(()=>{state.elapsedSec++;BA.innerHTML='<span class="spinner"></span>识别中... '+state.elapsedSec+'s'},1000);
+  resetPipeline();RC.innerHTML='';RE.style.display='flex';
+  RE.querySelector('.icon').textContent='◈';RE.querySelector('p').textContent='AI 正在分析图片...';
+  FB.classList.remove('show');ER.style.display='none'; startProgress();
+
+  const fd=new FormData();state.files.forEach(f=>fd.append('files',f));
+  try{
+    setStage(1);await sleep(500);
+    setStage(2);await sleep(500);
+    setStage(3);
+    const r=await fetch(API_BASE + '/api/v1/hazard-recognition',{method:'POST',body:fd});const data=await r.json();
+    document.querySelectorAll('.pipeline-step').forEach(s=>s.className='pipeline-step done');
+    document.querySelectorAll('.pipeline-arrow').forEach(a=>a.classList.add('flow'));
+    state.lastResponse=data;
+    buildFileUrlMap();
+    renderResults(data);RE.style.display='none';FB.classList.add('show');ER.style.display='flex';
+    saveToHistory(data);updateTabCounts();
+  }catch(e){
+    RE.querySelector('.icon').textContent='!';RE.querySelector('p').textContent='请求失败：'+e.message;
+    resetPipeline();
+  }finally{
+    clearInterval(state.analyzeTimer);BA.disabled=false;BA.innerHTML='开始识别';
+    finishProgress();
+  }
+});
+
+// ══════════════════════════════════════════
+//  Filtering
+// ══════════════════════════════════════════
+document.getElementById('filterLevel').addEventListener('change',applyFilters);
+document.getElementById('filterType').addEventListener('input',applyFilters);
+
+function applyFilters(){
+  const lvl=document.getElementById('filterLevel').value;
+  const q=(document.getElementById('filterType').value||'').trim().toLowerCase();
+  let visibleCards=0, visibleHaz=0;
+  document.querySelectorAll('.result-card').forEach(card=>{
+    let cardV=false;
+    card.querySelectorAll('.hazard-item').forEach(item=>{
+      const hLvl=item.dataset.level||'';
+      const hType=(item.dataset.type||'').toLowerCase();
+      const show=(!lvl||hLvl===lvl)&&(!q||hType.includes(q));
+      item.style.display=show?'':'none';
+      if(show){cardV=true;visibleHaz++}
+    });
+    card.style.display=cardV?'':'none';
+    if(cardV) visibleCards++;
+  });
+  document.getElementById('filterCount').textContent='显示 '+visibleCards+' 张图片 · '+visibleHaz+' 条隐患';
+}
+
+// ══════════════════════════════════════════
+//  Render Results
+// ══════════════════════════════════════════
+function renderResults(data){
+  buildFileUrlMap();
+  // Stats
+  let c=0,m=0,mi=0, imgWithHaz=0, cleanImgs=0;
+  const typeCount=new Map();
+  (data.results||[]).forEach(r=>{
+    if(r.hazards&&r.hazards.length>0){imgWithHaz++;r.hazards.forEach(h=>{
+      if(h.hazardLevelId===3)c++;else if(h.hazardLevelId===2)m++;else mi++;
+      typeCount.set(h.hazardTypeId,(typeCount.get(h.hazardTypeId)||0)+1);
+    })}else{cleanImgs++}
+  });
+  const topType=[...typeCount.entries()].sort((a,b)=>b[1]-a[1])[0];
+
+  // Summary row
+  let h=`<div class="summary-row">
+    <div class="summary-item is-red"><div class="num">${c}</div><div class="label">重大隐患</div></div>
+    <div class="summary-item is-orange"><div class="num">${m}</div><div class="label">较大隐患</div></div>
+    <div class="summary-item"><div class="num">${mi}</div><div class="label">一般隐患</div></div>
+  </div>`;
+
+  // Stat detail
+  h+=`<div class="stat-detail">
+    <div class="stat-detail-item"><div class="s-label">有隐患图片</div><div class="s-value">${imgWithHaz}</div></div>
+    <div class="stat-detail-item"><div class="s-label">安全图片</div><div class="s-value" style="color:var(--green)">${cleanImgs}</div></div>
+    <div class="stat-detail-item"><div class="s-label">最多发隐患</div><div class="s-value" style="font-size:14px">${topType?NAMES[topType[0]]||'#':'-'}</div></div>
+    <div class="stat-detail-item"><div class="s-label">隐患总数</div><div class="s-value" style="color:var(--accent)">${c+m+mi}</div></div>
+  </div>`;
+
+  // Result cards
+  const seenHazards=[];let hazGlobalIdx=0;
+  (data.results||[]).forEach((r,ri)=>{
+    h+=`<div class="result-card" style="animation-delay:${ri*0.1}s"><div class="card-body">`;
+    h+=`<div class="card-header"><span class="filename">${esc(r.filename)}</span><span class="tag ${r.status==='success'?'tag-ok':'tag-fail'}">${r.status==='success'?'成功':'失败'}</span></div>`;
+
+    // Image with bbox overlay
+    const imgUrl=state.fileUrlMap.get(r.filename);
+    if(imgUrl&&r.hazards&&r.hazards.length>0){
+      h+=`<div class="result-img-stage" id="stage${ri}"><img src="${imgUrl}" alt="${esc(r.filename)}" onload="renderBboxes('${'stage'+ri}',${ri})" onerror="this.parentElement.style.display='none'"></div>`;
+    }
+
+    // Hazards
+    (r.hazards||[]).forEach((hz,i)=>{
+      const n=NAMES[hz.hazardTypeId]||'#'+hz.hazardTypeId;
+      const cls=hz.hazardLevelId===3?'lvl-3':hz.hazardLevelId===2?'lvl-2':'lvl-1';
+      const sc=hz.hazardLevelId===3?'var(--red)':hz.hazardLevelId===2?'var(--orange)':'var(--accent)';
+      h+=`<div class="hazard-item ${cls}" style="animation-delay:${ri*0.1+i*0.06}s" data-level="${hz.hazardLevelId}" data-type="${esc(n)}" data-haz-idx="${i}" data-result-idx="${ri}"
+          onmouseenter="highlightBbox('stage${ri}',${i})" onmouseleave="unhighlightBbox('stage${ri}')">
+        <div class="haz-header"><span class="haz-badge">${LVLS[hz.hazardLevelId]}</span><span class="haz-type">${n}</span><span class="haz-score" style="color:${sc}">${(hz.score||0).toFixed(0)}</span></div>
+        <div class="haz-reason">${esc(hz.reasonText||'')}</div>
+        <div class="haz-meta"><span>置信度 ${((hz.confidence||0)*100).toFixed(0)}%</span><span>ID·${hz.hazardTypeId}</span></div>
+      </div>`;
+      hazGlobalIdx++;
+    });
+    if(!(r.hazards||[]).length) h+=`<div style="padding:16px 0;color:var(--green);font-size:14px;text-align:center">✓ 未发现安全隐患</div>`;
+    h+='</div></div>';
+  });
+  RC.innerHTML=h;
+}
+
+// ══════════════════════════════════════════
+//  Bbox Rendering
+// ══════════════════════════════════════════
+function renderBboxes(stageId, resultIdx){
+  const stage=document.getElementById(stageId);if(!stage) return;
+  // Clear existing bboxes
+  stage.querySelectorAll('.bbox-rect').forEach(b=>b.remove());
+
+  const img=stage.querySelector('img');if(!img) return;
+  const hazards=(state.lastResponse?.results||[])[resultIdx]?.hazards||[];
+  if(!hazards.length) return;
+
+  const stageW=stage.clientWidth, stageH=stage.clientHeight;
+  if(!stageW||!stageH) return;
+
+  hazards.forEach((hz,i)=>{
+    const bbox=parseBbox(hz.bboxJson);if(!bbox) return;
+    const cls=hz.hazardLevelId===3?'lvl-3':hz.hazardLevelId===2?'lvl-2':'lvl-1';
+    const left=(bbox.x/100)*stageW;
+    const top=(bbox.y/100)*stageH;
+    const w=(bbox.w/100)*stageW;
+    const hh=(bbox.h/100)*stageH;
+
+    const rect=document.createElement('div');rect.className='bbox-rect '+cls;
+    rect.style.left=left+'px';rect.style.top=top+'px';
+    rect.style.width=w+'px';rect.style.height=hh+'px';
+    rect.dataset.hazIdx=i;
+
+    const label=document.createElement('div');label.className='bbox-label';
+    label.textContent=NAMES[hz.hazardTypeId]||'#'+hz.hazardTypeId;
+    rect.appendChild(label);
+    stage.appendChild(rect);
+  });
+}
+
+function highlightBbox(stageId, hazIdx){
+  const stage=document.getElementById(stageId);if(!stage) return;
+  stage.querySelectorAll('.bbox-rect').forEach(b=>{b.classList.toggle('highlight',b.dataset.hazIdx==hazIdx)});
+}
+function unhighlightBbox(stageId){
+  const stage=document.getElementById(stageId);if(!stage) return;
+  stage.querySelectorAll('.bbox-rect').forEach(b=>b.classList.remove('highlight'));
+}
+
+// Resize handler for bbox repositioning
+let gResizeDebounce=null;
+window.addEventListener('resize',()=>{
+  clearTimeout(gResizeDebounce);
+  gResizeDebounce=setTimeout(()=>{
+    document.querySelectorAll('.result-img-stage').forEach(stage=>{
+      const ridx=stage.id.replace('stage','');
+      renderBboxes(stage.id, parseInt(ridx));
+    });
+  },200);
+});
+
+// ══════════════════════════════════════════
+//  History (localStorage)
+// ══════════════════════════════════════════
+function loadHistory(){
+  try{return JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]')}catch{return[]}
+}
+function saveToHistory(data){
+  try{
+    const hist=loadHistory();
+    const filesWithHaz=[];let c=0,m=0,mi=0;
+    (data.results||[]).forEach(r=>{
+      filesWithHaz.push(r.filename);
+      (r.hazards||[]).forEach(h=>{if(h.hazardLevelId===3)c++;else if(h.hazardLevelId===2)m++;else mi++});
+    });
+    hist.unshift({
+      id:crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2),
+      ts:Date.now(),
+      fileCount:state.files.length,
+      filenames:state.files.map(f=>f.name),
+      summary:{total:c+m+mi,critical:c,major:m,minor:mi},
+      response:data,
+    });
+    if(hist.length>MAX_HISTORY) hist.length=MAX_HISTORY;
+    localStorage.setItem(HISTORY_KEY,JSON.stringify(hist));
+  }catch(e){
+    if(e.name==='QuotaExceededError'){localStorage.removeItem(HISTORY_KEY);saveToHistory(data)}
+  }
+}
+function deleteHistoryEntry(id){
+  const hist=loadHistory().filter(e=>e.id!==id);
+  localStorage.setItem(HISTORY_KEY,JSON.stringify(hist));
+  renderHistory();updateTabCounts();
+}
+function clearAllHistory(){
+  if(!confirm('确定清空全部历史记录？此操作不可撤销。')) return;
+  localStorage.removeItem(HISTORY_KEY);
+  renderHistory();updateTabCounts();
+}
+
+function renderHistory(){
+  const hist=loadHistory();
+  HL.innerHTML='';HE.style.display=hist.length?'none':'';
+  hist.forEach((entry,ei)=>{
+    const d=new Date(entry.ts);
+    const ds=d.toLocaleDateString('zh-CN')+' '+d.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});
+    const div=document.createElement('div');div.className='history-entry';div.style.animationDelay=ei*0.04+'s';
+    div.innerHTML=`
+      <div class="entry-header">
+        <span class="entry-date">${ds}</span>
+        <span class="tag tag-ok">${entry.fileCount} 张</span>
+        ${entry.summary.critical?`<span class="tag tag-fail">${entry.summary.critical} 重大</span>`:''}
+        ${entry.summary.total?`<span style="font-size:13px;color:var(--text2)">共 ${entry.summary.total} 条</span>`:'<span style="font-size:13px;color:var(--green)">✓ 安全</span>'}
+      </div>
+      <div class="entry-files">${esc(entry.filenames.join(' / '))}</div>
+      <div class="entry-actions">
+        <button class="btn btn-secondary" style="font-size:12px;padding:6px 14px" data-action="view" data-id="${entry.id}">查看详情</button>
+        <button class="btn btn-secondary" style="font-size:12px;padding:6px 14px;color:var(--red)" data-action="del" data-id="${entry.id}">删除</button>
+      </div>`;
+    HL.appendChild(div);
+  });
+  document.getElementById('btnClearHistory').style.display=hist.length?'':'none';
+}
+
+HL.addEventListener('click',e=>{
+  const btn=e.target.closest('[data-action]');if(!btn) return;
+  const id=btn.dataset.id;
+  if(btn.dataset.action==='del'){deleteHistoryEntry(id)}
+  else if(btn.dataset.action==='view'){
+    const hist=loadHistory().find(e=>e.id===id);if(!hist) return;
+    state.lastResponse=hist.response;
+    state.fileUrlMap.clear(); // no original files available
+    document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+    document.querySelector('[data-tab="recognize"]').classList.add('active');
+    document.getElementById('secRecognize').classList.add('active');
+    RC.innerHTML='';RE.style.display='none';FB.classList.add('show');ER.style.display='flex';
+    renderResults(hist.response);
+    showToast('历史记录已加载（原始图片已过期，不显示标注）');
+  }
+});
+document.getElementById('btnClearHistory').addEventListener('click',clearAllHistory);
+
+// ══════════════════════════════════════════
+//  Export
+// ══════════════════════════════════════════
+document.getElementById('btnExportJSON').addEventListener('click',()=>{
+  if(!state.lastResponse) return;
+  const blob=new Blob([JSON.stringify(state.lastResponse,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='hazard-results-'+new Date().toISOString().slice(0,10)+'.json';
+  a.click();URL.revokeObjectURL(a.href);showToast('JSON 已下载');
+});
+document.getElementById('btnPrint').addEventListener('click',()=>window.print());
+
+// ══════════════════════════════════════════
+//  Init
+// ══════════════════════════════════════════
+updateTabCounts();
+renderHistory();updateTabCounts();
+</script>
+</body>
+</html>

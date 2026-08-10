@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sau.sphazard.modules.platform.mapper.ModelVersionMapper">
+    <resultMap id="ModelVersionResultMap" type="com.sau.sphazard.modules.platform.entity.ModelVersion">
+        <id column="id" property="id"/>
+        <result column="model_code" property="modelCode"/>
+        <result column="model_name" property="modelName"/>
+        <result column="model_type" property="modelType"/>
+        <result column="framework" property="framework"/>
+        <result column="version_tag" property="versionTag"/>
+        <result column="deploy_env" property="deployEnv"/>
+        <result column="service_url" property="serviceUrl"/>
+        <result column="status" property="status"/>
+        <result column="config_json" property="configJson"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="is_deleted" property="isDeleted"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        id, model_code, model_name, model_type, framework, version_tag, deploy_env, service_url, status, config_json,
+        created_at, updated_at, is_deleted
+    </sql>
+
+    <select id="selectById" resultMap="ModelVersionResultMap">
+        select <include refid="BaseColumns"/> from model_version where id = #{id} and is_deleted = 0
+    </select>
+
+    <select id="selectOnlineById" resultMap="ModelVersionResultMap">
+        select <include refid="BaseColumns"/> from model_version where id = #{id} and status = 'ONLINE' and is_deleted = 0
+    </select>
+
+    <select id="selectEnabledList" resultMap="ModelVersionResultMap">
+        select <include refid="BaseColumns"/>
+        from model_version
+        where status in ('ONLINE', 'ENABLED') and is_deleted = 0
+        order by id asc
+    </select>
+
+    <insert id="insert" parameterType="com.sau.sphazard.modules.platform.entity.ModelVersion" useGeneratedKeys="true" keyProperty="id">
+        insert into model_version (model_code, model_name, model_type, framework, version_tag, deploy_env, service_url, status, config_json)
+        values (#{modelCode}, #{modelName}, #{modelType}, #{framework}, #{versionTag}, #{deployEnv}, #{serviceUrl}, #{status}, #{configJson})
+    </insert>
+
+    <update id="updateById" parameterType="com.sau.sphazard.modules.platform.entity.ModelVersion">
+        update model_version
+        <set>
+            <if test="modelName != null">model_name = #{modelName},</if>
+            <if test="modelType != null">model_type = #{modelType},</if>
+            <if test="framework != null">framework = #{framework},</if>
+            <if test="versionTag != null">version_tag = #{versionTag},</if>
+            <if test="deployEnv != null">deploy_env = #{deployEnv},</if>
+            <if test="serviceUrl != null">service_url = #{serviceUrl},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="configJson != null">config_json = #{configJson},</if>
+            updated_at = now(3)
+        </set>
+        where id = #{id} and is_deleted = 0
+    </update>
+
+    <update id="deleteById">
+        update model_version set is_deleted = 1, updated_at = now(3) where id = #{id}
+    </update>
+</mapper>

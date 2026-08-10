@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sau.sphazard.modules.dict.mapper.DataSourceMapper">
+    <resultMap id="DataSourceResultMap" type="com.sau.sphazard.modules.dict.entity.DataSource">
+        <id column="id" property="id"/>
+        <result column="source_code" property="sourceCode"/>
+        <result column="source_name" property="sourceName"/>
+        <result column="source_type" property="sourceType"/>
+        <result column="site_id" property="siteId"/>
+        <result column="device_code" property="deviceCode"/>
+        <result column="owner_org_id" property="ownerOrgId"/>
+        <result column="status" property="status"/>
+        <result column="remark" property="remark"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="is_deleted" property="isDeleted"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        id, source_code, source_name, source_type, site_id, device_code, owner_org_id, status, remark, created_at, updated_at, is_deleted
+    </sql>
+
+    <select id="selectById" resultMap="DataSourceResultMap">
+        select <include refid="BaseColumns"/> from data_source where id = #{id} and is_deleted = 0
+    </select>
+
+    <select id="selectEnabledList" resultMap="DataSourceResultMap">
+        select <include refid="BaseColumns"/> from data_source where status = 'ENABLED' and is_deleted = 0 order by id asc
+    </select>
+
+    <insert id="insert" parameterType="com.sau.sphazard.modules.dict.entity.DataSource" useGeneratedKeys="true" keyProperty="id">
+        insert into data_source (source_code, source_name, source_type, site_id, device_code, owner_org_id, status, remark)
+        values (#{sourceCode}, #{sourceName}, #{sourceType}, #{siteId}, #{deviceCode}, #{ownerOrgId}, #{status}, #{remark})
+    </insert>
+
+    <update id="updateById" parameterType="com.sau.sphazard.modules.dict.entity.DataSource">
+        update data_source
+        <set>
+            <if test="sourceName != null">source_name = #{sourceName},</if>
+            <if test="sourceType != null">source_type = #{sourceType},</if>
+            <if test="siteId != null">site_id = #{siteId},</if>
+            <if test="deviceCode != null">device_code = #{deviceCode},</if>
+            <if test="ownerOrgId != null">owner_org_id = #{ownerOrgId},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            updated_at = now(3)
+        </set>
+        where id = #{id} and is_deleted = 0
+    </update>
+
+    <update id="deleteById">
+        update data_source set is_deleted = 1, updated_at = now(3) where id = #{id}
+    </update>
+</mapper>

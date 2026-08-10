@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sau.sphazard.modules.platform.mapper.SiteMapper">
+    <resultMap id="SiteResultMap" type="com.sau.sphazard.modules.platform.entity.Site">
+        <id column="id" property="id"/>
+        <result column="org_unit_id" property="orgUnitId"/>
+        <result column="site_code" property="siteCode"/>
+        <result column="site_name" property="siteName"/>
+        <result column="site_type" property="siteType"/>
+        <result column="address" property="address"/>
+        <result column="longitude" property="longitude"/>
+        <result column="latitude" property="latitude"/>
+        <result column="status" property="status"/>
+        <result column="remark" property="remark"/>
+        <result column="created_by" property="createdBy"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_by" property="updatedBy"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="is_deleted" property="isDeleted"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        id, org_unit_id, site_code, site_name, site_type, address, longitude, latitude, status, remark,
+        created_by, created_at, updated_by, updated_at, is_deleted
+    </sql>
+
+    <select id="selectById" resultMap="SiteResultMap">
+        select <include refid="BaseColumns"/> from site where id = #{id} and is_deleted = 0
+    </select>
+
+    <select id="selectEnabledList" resultMap="SiteResultMap">
+        select <include refid="BaseColumns"/> from site
+        where status = 'ENABLED' and is_deleted = 0
+        order by id asc
+    </select>
+
+    <insert id="insert" parameterType="com.sau.sphazard.modules.platform.entity.Site" useGeneratedKeys="true" keyProperty="id">
+        insert into site (org_unit_id, site_code, site_name, site_type, address, longitude, latitude, status, remark, created_by, updated_by)
+        values (#{orgUnitId}, #{siteCode}, #{siteName}, #{siteType}, #{address}, #{longitude}, #{latitude}, #{status}, #{remark}, #{createdBy}, #{updatedBy})
+    </insert>
+
+    <update id="updateById" parameterType="com.sau.sphazard.modules.platform.entity.Site">
+        update site
+        <set>
+            <if test="siteName != null">site_name = #{siteName},</if>
+            <if test="siteType != null">site_type = #{siteType},</if>
+            <if test="address != null">address = #{address},</if>
+            <if test="longitude != null">longitude = #{longitude},</if>
+            <if test="latitude != null">latitude = #{latitude},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updatedBy != null">updated_by = #{updatedBy},</if>
+            updated_at = now(3)
+        </set>
+        where id = #{id} and is_deleted = 0
+    </update>
+
+    <update id="deleteById">
+        update site set is_deleted = 1, updated_at = now(3) where id = #{id}
+    </update>
+</mapper>

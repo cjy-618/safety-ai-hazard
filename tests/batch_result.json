@@ -1,0 +1,60 @@
+[
+  {
+    "index": 1,
+    "filename": "test.jpg",
+    "time": 23.0,
+    "status": "success",
+    "hazards": [
+      {
+        "hazardTypeId": 1,
+        "hazardLevelId": 3,
+        "score": 30.0,
+        "confidence": 0.9,
+        "bboxJson": "{\"x\": 23.34, \"y\": 7.42, \"w\": 41.99, \"h\": 56.64}",
+        "segmentJson": null,
+        "reasonText": "作业区域检测到人员但未检测到安全帽，存在头部受伤风险。请立即要求人员佩戴安全帽。",
+        "ruleMatchJson": "{\"rule_id\": \"missing_helmet\", \"detected_classes\": [\"ear\", \"face\", \"hands\", \"head\", \"person\"]}"
+      },
+      {
+        "hazardTypeId": 2,
+        "hazardLevelId": 2,
+        "score": 60.0,
+        "confidence": 0.75,
+        "bboxJson": "{\"x\": 23.34, \"y\": 7.42, \"w\": 41.99, \"h\": 56.64}",
+        "segmentJson": null,
+        "reasonText": "作业区域检测到人员但未检测到反光背心/安全背心，存在可视性不足风险。",
+        "ruleMatchJson": "{\"rule_id\": \"missing_vest\", \"detected_classes\": [\"ear\", \"face\", \"hands\", \"head\", \"person\"]}"
+      },
+      {
+        "hazardTypeId": 17,
+        "hazardLevelId": 3,
+        "score": 30.0,
+        "confidence": 0.9,
+        "bboxJson": "{\"x\": 23.34, \"y\": 7.42, \"w\": 41.99, \"h\": 56.64}",
+        "segmentJson": null,
+        "reasonText": "作业区域检测到人员但未检测到任何个人防护装备（安全帽/背心/手套）。",
+        "ruleMatchJson": "{\"rule_id\": \"no_ppe_at_all\", \"detected_classes\": [\"ear\", \"face\", \"hands\", \"head\", \"person\"]}"
+      },
+      {
+        "hazardTypeId": 22,
+        "hazardLevelId": 3,
+        "score": 30.0,
+        "confidence": 0.9,
+        "bboxJson": "{\"x\": 23.34, \"y\": 7.42, \"w\": 41.99, \"h\": 56.64}",
+        "segmentJson": null,
+        "reasonText": "作业人员在高处钢筋结构上蹲坐作业，无临边防护措施，存在高处坠落风险。",
+        "ruleMatchJson": null
+      },
+      {
+        "hazardTypeId": 30,
+        "hazardLevelId": 2,
+        "score": 60.0,
+        "confidence": 0.75,
+        "bboxJson": "{\"x\": 0.0, \"y\": 0.0, \"w\": 100.0, \"h\": 100.0}",
+        "segmentJson": null,
+        "reasonText": "施工现场钢筋密集，上方未设置防坠落防护网，存在高空坠物风险。",
+        "ruleMatchJson": null
+      }
+    ]
+  }
+]

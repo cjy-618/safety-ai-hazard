@@ -1,0 +1,15 @@
+fastapi==0.139.0
+uvicorn[standard]==0.50.0
+python-multipart==0.0.32
+opencv-python==5.0.0.93
+# PyTorch CUDA 13.0 wheels：必须与 --extra-index-url https://download.pytorch.org/whl/cu130 一起安装
+torch==2.12.1+cu130
+torchvision==0.27.1+cu130
+torchaudio==2.11.0+cu130
+ultralytics==8.4.87
+requests==2.34.2
+numpy==2.5.1
+python-dotenv==1.2.2
+# 可选：Windows TTS 语音播报（AlertManager 的重大隐患语音告警）需要 pywin32。
+# 纯 API/非 Windows 部署无需安装；如需语音播报请额外执行：
+#   pip install -r requirements-tts-win.txt

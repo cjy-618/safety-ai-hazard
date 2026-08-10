@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sau.sphazard.modules.platform.mapper.UserAdminMapper">
+    <resultMap id="UserResultMap" type="com.sau.sphazard.modules.platform.vo.UserVO">
+        <id column="id" property="id"/>
+        <result column="username" property="username"/>
+        <result column="phone" property="phone"/>
+        <result column="status" property="status"/>
+        <result column="status_text" property="statusText"/>
+        <result column="role_ids" property="roleIds" typeHandler="com.sau.sphazard.modules.platform.mapper.handler.LongListTypeHandler"/>
+        <result column="role_names" property="roleNames" typeHandler="com.sau.sphazard.modules.platform.mapper.handler.StringListTypeHandler"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <resultMap id="RoleResultMap" type="com.sau.sphazard.modules.platform.vo.RoleVO">
+        <id column="id" property="id"/>
+        <result column="role_name" property="roleName"/>
+        <result column="role_code" property="roleCode"/>
+        <result column="status" property="status"/>
+        <result column="description" property="description"/>
+    </resultMap>
+
+    <resultMap id="PermissionResultMap" type="com.sau.sphazard.modules.platform.vo.PermissionVO">
+        <id column="id" property="id"/>
+        <result column="perm_name" property="permName"/>
+        <result column="perm_code" property="permCode"/>
+        <result column="perm_type" property="permType"/>
+        <result column="method" property="method"/>
+        <result column="path" property="path"/>
+    </resultMap>
+
+    <sql id="UserQueryFrom">
+        from sys_user u
+        left join sys_user_role ur on ur.user_id = u.id
+        left join sys_role r on r.id = ur.role_id
+        where 1 = 1
+        <if test="keyword != null and keyword != ''">
+            and (u.username like concat('%', #{keyword}, '%') or u.phone like concat('%', #{keyword}, '%'))
+        </if>
+    </sql>
+
+    <select id="countUsers" resultType="long">
+        select count(1)
+        from sys_user u
+        where 1 = 1
+        <if test="keyword != null and keyword != ''">
+            and (u.username like concat('%', #{keyword}, '%') or u.phone like concat('%', #{keyword}, '%'))
+        </if>
+    </select>
+
+    <select id="selectUserPage" resultMap="UserResultMap">
+        select u.id,
+               u.username,
+               u.phone,
+               u.status,
+               case u.status when 1 then '正常' else '停用' end as status_text,
+               group_concat(r.id order by r.id asc) as role_ids,
+               group_concat(r.role_name order by r.id asc) as role_names,
+               u.create_time,
+               u.update_time
+        <include refid="UserQueryFrom"/>
+        group by u.id, u.username, u.phone, u.status, u.create_time, u.update_time
+        order by u.id asc
+        limit #{offset}, #{limit}
+    </select>
+
+    <select id="selectUserById" resultMap="UserResultMap">
+        select u.id,
+               u.username,
+               u.phone,
+               u.status,
+               case u.status when 1 then '正常' else '停用' end as status_text,
+               group_concat(r.id order by r.id asc) as role_ids,
+               group_concat(r.role_name order by r.id asc) as role_names,
+               u.create_time,
+               u.update_time
+        from sys_user u
+        left join sys_user_role ur on ur.user_id = u.id
+        left join sys_role r on r.id = ur.role_id
+        where u.id = #{id}
+        group by u.id, u.username, u.phone, u.status, u.create_time, u.update_time
+    </select>
+
+    <select id="selectUserByUsername" resultMap="UserResultMap">
+        select u.id, u.username, u.phone, u.status, null as status_text, null as role_ids, null as role_names, u.create_time, u.update_time
+        from sys_user u
+        where u.username = #{username}
+        limit 1
+    </select>
+
+    <insert id="insertUser" useGeneratedKeys="true" keyProperty="dto.id">
+        insert into sys_user (username, phone, password, status)
+        values (#{dto.username}, #{dto.phone}, #{password}, 1)
+    </insert>
+
+    <update id="updateUserStatus">
+        update sys_user set status = #{status}, update_time = now() where id = #{id}
+    </update>
+
+    <update id="updateUserPassword">
+        update sys_user set password = #{password}, update_time = now() where id = #{id}
+    </update>
+
+    <delete id="deleteUserRoles">
+        delete from sys_user_role where user_id = #{userId}
+    </delete>
+
+    <insert id="insertUserRoles">
+        insert into sys_user_role (user_id, role_id)
+        values
+        <foreach collection="roleIds" item="roleId" separator=",">
+            (#{userId}, #{roleId})
+        </foreach>
+    </insert>
+
+    <select id="selectRoles" resultMap="RoleResultMap">
+        select id, role_name, role_code, status, description
+        from sys_role
+        order by id asc
+    </select>
+
+    <select id="selectRoleById" resultMap="RoleResultMap">
+        select id, role_name, role_code, status, description
+        from sys_role
+        where id = #{id}
+        limit 1
+    </select>
+
+    <select id="selectRoleByCode" resultMap="RoleResultMap">
+        select id, role_name, role_code, status, description
+        from sys_role
+        where role_code = #{roleCode}
+        limit 1
+    </select>
+
+    <insert id="insertRole" useGeneratedKeys="true" keyProperty="dto.id">
+        insert into sys_role (role_name, role_code, status, description)
+        values (#{dto.roleName}, #{dto.roleCode}, 1, #{dto.description})
+    </insert>
+
+    <select id="selectRolePermissions" resultMap="PermissionResultMap">
+        select p.id,
+               p.perm_name,
+               p.perm_code,
+               p.perm_type,
+               p.method,
+               p.path
+        from sys_role_permission rp
+        inner join sys_permission p on p.id = rp.perm_id
+        where rp.role_id = #{roleId}
+          and p.status = 1
+        order by p.parent_id asc, p.id asc
+    </select>
+
+    <select id="selectPermissions" resultMap="PermissionResultMap">
+        select id,
+               perm_name,
+               perm_code,
+               perm_type,
+               method,
+               path
+        from sys_permission
+        where status = 1
+        order by parent_id asc, id asc
+    </select>
+
+    <delete id="deleteRolePermissions">
+        delete from sys_role_permission where role_id = #{roleId}
+    </delete>
+
+    <insert id="insertRolePermissions">
+        insert into sys_role_permission (role_id, perm_id)
+        values
+        <foreach collection="permissionIds" item="permissionId" separator=",">
+            (#{roleId}, #{permissionId})
+        </foreach>
+    </insert>
+</mapper>

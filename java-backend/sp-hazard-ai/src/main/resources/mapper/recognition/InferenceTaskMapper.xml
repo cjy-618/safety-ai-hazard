@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sau.sphazard.modules.recognition.mapper.InferenceTaskMapper">
+    <resultMap id="InferenceTaskResultMap" type="com.sau.sphazard.modules.recognition.entity.InferenceTask">
+        <id column="id" property="id"/>
+        <result column="task_no" property="taskNo"/>
+        <result column="biz_id" property="bizId"/>
+        <result column="media_id" property="mediaId"/>
+        <result column="org_unit_id" property="orgUnitId"/>
+        <result column="site_id" property="siteId"/>
+        <result column="request_source" property="requestSource"/>
+        <result column="prompt_text" property="promptText"/>
+        <result column="model_version_id" property="modelVersionId"/>
+        <result column="status" property="status"/>
+        <result column="retry_count" property="retryCount"/>
+        <result column="requested_by" property="requestedBy"/>
+        <result column="requested_at" property="requestedAt"/>
+        <result column="finished_at" property="finishedAt"/>
+        <result column="error_code" property="errorCode"/>
+        <result column="error_message" property="errorMessage"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="is_deleted" property="isDeleted"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        id, task_no, biz_id, media_id, org_unit_id, site_id, request_source, prompt_text, model_version_id,
+        status, retry_count, requested_by, requested_at, finished_at, error_code, error_message,
+        created_at, updated_at, is_deleted
+    </sql>
+
+    <select id="selectById" resultMap="InferenceTaskResultMap">
+        select <include refid="BaseColumns"/> from inference_task where id = #{id} and is_deleted = 0
+    </select>
+
+    <select id="selectByBizId" resultMap="InferenceTaskResultMap">
+        select <include refid="BaseColumns"/> from inference_task where biz_id = #{bizId} and is_deleted = 0 limit 1
+    </select>
+
+    <select id="selectByTaskNo" resultMap="InferenceTaskResultMap">
+        select <include refid="BaseColumns"/> from inference_task where task_no = #{taskNo} and is_deleted = 0 limit 1
+    </select>
+
+    <select id="selectLatestByMediaId" resultMap="InferenceTaskResultMap">
+        select <include refid="BaseColumns"/>
+        from inference_task
+        where media_id = #{mediaId} and is_deleted = 0
+        order by requested_at desc
+        limit 1
+    </select>
+
+    <select id="countToday" resultType="long">
+        select count(1) from inference_task where date(requested_at) = curdate() and is_deleted = 0
+    </select>
+
+    <select id="countAll" resultType="long">
+        select count(1) from inference_task where is_deleted = 0
+    </select>
+
+    <select id="selectStatusCounts" resultType="map">
+        select status, count(1) as count
+        from inference_task
+        where is_deleted = 0
+        group by status
+    </select>
+
+    <select id="selectLatest" resultMap="InferenceTaskResultMap">
+        select <include refid="BaseColumns"/>
+        from inference_task
+        where is_deleted = 0
+        order by requested_at desc
+        limit #{limit}
+    </select>
+
+    <insert id="insert" parameterType="com.sau.sphazard.modules.recognition.entity.InferenceTask" useGeneratedKeys="true" keyProperty="id">
+        insert into inference_task (
+            task_no, biz_id, media_id, org_unit_id, site_id, request_source, prompt_text, model_version_id,
+            status, retry_count, requested_by, requested_at, finished_at, error_code, error_message
+        ) values (
+            #{taskNo}, #{bizId}, #{mediaId}, #{orgUnitId}, #{siteId}, #{requestSource}, #{promptText}, #{modelVersionId},
+            #{status}, #{retryCount}, #{requestedBy}, #{requestedAt}, #{finishedAt}, #{errorCode}, #{errorMessage}
+        )
+    </insert>
+
+    <update id="updateById" parameterType="com.sau.sphazard.modules.recognition.entity.InferenceTask">
+        update inference_task
+        <set>
+            <if test="status != null">status = #{status},</if>
+            <if test="retryCount != null">retry_count = #{retryCount},</if>
+            <if test="finishedAt != null">finished_at = #{finishedAt},</if>
+            <if test="errorCode != null">error_code = #{errorCode},</if>
+            <if test="errorMessage != null">error_message = #{errorMessage},</if>
+            updated_at = now(3)
+        </set>
+        where id = #{id} and is_deleted = 0
+    </update>
+
+    <update id="updateStatusById">
+        update inference_task set status = #{status}, updated_at = now(3) where id = #{id} and is_deleted = 0
+    </update>
+
+    <update id="deleteById">
+        update inference_task set is_deleted = 1, updated_at = now(3) where id = #{id}
+    </update>
+</mapper>
